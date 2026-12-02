@@ -135,6 +135,15 @@ class TuneModelTest(unittest.TestCase):
         self.assertFalse(vosk.tune_model(d))                  # déjà réglé : rien ne change
 
 
+class LocaleTest(unittest.TestCase):
+    def test_comma_decimals(self):
+        """Vu chez Tof : Vosk en français écrit « 1,000000 » ; chaque phrase était lue vide."""
+        from mentor.backend import vosk
+        raw = b'{"result" : [{"conf" : 1,000000, "end" : 1,350000, "start" : 0,810000, "word" : "mentor"}], ' \
+              b'"text" : "mentor"}'
+        self.assertEqual(vosk.Recognizer._parse(raw), ("mentor", [("mentor", 1.0, 0.81, 1.35)]))
+
+
 class VocabularyTest(unittest.TestCase):
     def test_words(self):
         v = c.vocabulary(CAT)

@@ -223,10 +223,8 @@ class Listener:
         if not good:
             if hits:
                 self.on_event("heard", (text, conf))     # « mentor » pas assez sûr : montré, ignoré
-            if not self.awake:
-                self._fresh()
-                if not hits and peak >= SECOND_PEAK and self._second_reading(utt):
-                    return
+            if not self.awake and not hits and peak >= SECOND_PEAK and self._second_reading(utt):
+                return
             return
         self._wake_end = good[-1]                        # la commande = les mots de l'écouteur 2 APRÈS ce temps
         # fin de la PHRASE (dernier mot, « [unk] » compris) : l'écouteur 2 doit l'avoir rendue en entier. Vu chez
@@ -312,24 +310,6 @@ class Listener:
             self._awake_until = time.monotonic() + self.follow_s
             self.on_event("wake", None)
         return True
-
-    def _fresh(self):
-        """Écouteurs NEUFS à la fin de chaque phrase sans « mentor ». Vu chez Tof : en direct, l'écouteur tournant depuis
-        longtemps ne reconnaissait RIEN (« mot d'activation : — »), alors que le même son, rejoué à un écouteur neuf
-        (mentor.probe), donnait « mentor allume le buffet ». Vosk adapte en continu son écoute (voix, bruit) : on ne
-        garde pas d'état d'une phrase à l'autre. Un centième de seconde."""
-        try:
-            wake = self._model.recognizer([commands.WAKE])
-            cmd = self._model.recognizer(self._grammar) if self._grammar is not None else None
-        except VoskError:
-            return
-        self._wake.free()
-        self._wake, self._wake_t0 = wake, self._t
-        if cmd is not None:
-            if self._cmd is not None:
-                self._cmd.free()
-            self._cmd, self._cmd_t0 = cmd, self._t
-        self._results.clear()
 
     def keep_awake(self):
         """Commande incomplète (« allume le », pause, « … chevet ») : l'application attend la suite."""

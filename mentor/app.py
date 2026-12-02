@@ -91,6 +91,7 @@ class MentorApp(Adw.Application):
     # ------------------------------------------------ démarrage
     def do_startup(self):
         Adw.Application.do_startup(self)
+        vosk.numeric_c()                    # GTK vient d'activer la langue du système : nombres de Vosk avec un point
         display = Gdk.Display.get_default()
         if display is not None:
             css = Gtk.CssProvider()

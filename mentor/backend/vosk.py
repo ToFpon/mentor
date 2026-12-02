@@ -12,6 +12,8 @@ from __future__ import annotations
 
 import ctypes
 import json
+import locale
+import re
 import os
 import platform
 import struct
@@ -138,6 +140,15 @@ def model_words(path: str) -> set[str]:
 
 # ------------------------------------------------------------------ bibliothèque
 
+def numeric_c():
+    """Nombres écrits avec un POINT dans tout le processus (Vosk / Kaldi : résultats JSON, lecture de model.conf).
+    GTK active la langue du système (en français, la virgule) ; l'interface n'en dépend pas."""
+    try:
+        locale.setlocale(locale.LC_NUMERIC, "C")
+    except locale.Error:
+        pass
+
+
 class VoskError(Exception):
     pass
 
@@ -146,6 +157,7 @@ class Vosk:
     """La bibliothèque chargée une fois ; `Model` (lourd : chargé une fois) et `Recognizer` (un par grammaire)."""
 
     def __init__(self, path: Optional[str] = None):
+        numeric_c()
         try:
             lib = ctypes.CDLL(path or lib_path())
         except OSError as e:
@@ -214,10 +226,17 @@ class Recognizer:
 
     @staticmethod
     def _parse(raw: bytes) -> tuple[str, list]:
+        """PIÈGE vu chez Tof (des jours à chercher) : Vosk écrit ses nombres selon LC_NUMERIC ; dans une application
+        GTK en français, « "conf" : 1,000000 » — JSON illisible, chaque phrase lue VIDE (« mot d'activation : — »).
+        L'application impose LC_NUMERIC=C (`numeric_c`) ; ici, une virgule entre deux chiffres est aussi relue."""
+        text = raw.decode("utf-8", "replace")
         try:
-            d = json.loads(raw.decode("utf-8", "replace"))
+            d = json.loads(text)
         except ValueError:
-            return "", []
+            try:
+                d = json.loads(re.sub(r"(?<=\d),(?=\d)", ".", text))
+            except ValueError:
+                return "", []
         words = [(w.get("word", ""), float(w.get("conf", 0)), float(w.get("start", 0)), float(w.get("end", 0)))
                  for w in d.get("result", [])]
         return d.get("text", d.get("partial", "")), words

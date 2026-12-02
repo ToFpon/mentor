@@ -62,15 +62,11 @@ directement. Nom : Mentor, dont Athéna prend les traits pour guider Télémaque
   « mentor », « allume le » était perdu) ; aucun → « wake », (2) écoute `follow_s` secondes, sa première phrase
   non vide = la commande. Commande incomplète (`commands.incomplete` : « allume le », pause, « … chevet », vu chez
   Tof) : l'application garde le début (`_prefix`, `follow_s`) et `keep_awake` laisse l'écoute ouverte pour la suite.
-  Écouteurs NEUFS (`_fresh`) à la fin de chaque phrase sans « mentor » : vu chez Tof, l'écouteur en direct, qui
-  tournait depuis longtemps, ne reconnaissait RIEN (« mot d'activation : — ») alors que le même son rejoué à un
-  écouteur neuf (mentor.probe) donnait « mentor allume le buffet » (cause exacte non reproduite ici : 3 min de souffle
-  ne suffisent pas). Le journal donne aussi le retard de l'écoute et les morceaux de son perdus (file pleine).
   SECONDE LECTURE (`_second_reading`) : ça n'a pas suffi chez Tof (écouteurs neufs, 0 s de retard, 0 morceau perdu,
   toujours « mot d'activation : — » sur sa voix, crêtes 0,08 à 0,41). Une phrase finie SANS aucun mot reconnu mais où
   l'on a parlé (crête ≥ `SECOND_PEAK` 0,03) est relue en entier par des écouteurs neufs, comme mentor.probe (qui
   comprend ces mêmes sons) : « mentor » trouvé → le son qui suit relu par l'écouteur des commandes (+ 2 s de silence).
-  Test : `test_second_reading`. Cause de l'écart direct / relu toujours inconnue (fichiers de Tof à étudier).
+  Test : `test_second_reading`. Filet de sécurité gardé ; la VRAIE cause était la langue (voir PIÈGE ci-dessous).
   NOTE : un écouteur qui ne trouve aucun de ses mots ne termine pas toujours sa phrase (règle 4 : 2,5 s de silence).
   Jamais de « rien » silencieux (vu chez Tof : rien ne se passait, historique vide) : « Mentor » seul puis rien, ou
   une commande incomplète puis rien → une ligne dans « Dernières commandes » (étape `jamais_rien` d'ui_smoke). Sans « mentor » : rien. « heard » (texte, confiance) → ligne « Entendu : … » de la fenêtre.
@@ -102,12 +98,23 @@ directement. Nom : Mentor, dont Athéna prend les traits pour guider Télémaque
   « Euryclée n'est pas lancée ». `ui/preferences.py` : Général (style, langue, démarrage), Écoute (micro, mot
   d'activation, attente), Fonctionnalités.
 
+## PIÈGE principal (des jours à le trouver, avec le fichier son de Tof)
+
+Vosk écrit ses résultats JSON avec les nombres de LC_NUMERIC. GTK active la langue du système : en français,
+« "conf" : 1,000000 » → JSON illisible → chaque phrase lue VIDE (« mot d'activation : — »), alors que `mentor.probe`
+(sans GTK, donc en C) comprenait parfaitement le même son. `vosk.numeric_c()` (LC_NUMERIC=C) au démarrage de
+l'application et avant tout chargement de Vosk ; `Recognizer._parse` relit aussi une virgule entre deux chiffres.
+Test : `LocaleTest`, et ui_smoke lancé avec `LANG=fr_FR.UTF-8 LC_ALL=fr_FR.UTF-8` (il échouait sur l'ancien code ;
+`locale-gen fr_FR.UTF-8` dans le bac à sable). Les contournements essayés avant (gain automatique, écouteurs neufs à
+chaque phrase) partaient de fausses pistes : le gain reste coupé (nuisible), les écouteurs neufs ont été retirés.
+
 ## Tests
 
 ```sh
 python3.12 -m unittest discover -s tests                     # commandes, installateur ; vraie voix si Vosk + espeak-ng
 dbus-run-session -- python3.12 -m unittest discover -s tests # + client d'Euryclée (faux Euryclée sur le bus)
 dbus-run-session -- xvfb-run -a python3.12 tests/ui_smoke.py # doit finir par « Aucune erreur. »
+LANG=fr_FR.UTF-8 LC_ALL=fr_FR.UTF-8 dbus-run-session -- xvfb-run -a python3.12 tests/ui_smoke.py   # système en français
 LANGUAGE=en … ; LANGUAGE=de …
 python3 -m pyflakes mentor tests tools
 ```
