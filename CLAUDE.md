@@ -62,6 +62,10 @@ directement. Nom : Mentor, dont Athéna prend les traits pour guider Télémaque
   « mentor », « allume le » était perdu) ; aucun → « wake », (2) écoute `follow_s` secondes, sa première phrase
   non vide = la commande. Commande incomplète (`commands.incomplete` : « allume le », pause, « … chevet », vu chez
   Tof) : l'application garde le début (`_prefix`, `follow_s`) et `keep_awake` laisse l'écoute ouverte pour la suite.
+  Écouteurs NEUFS (`_fresh`) à la fin de chaque phrase sans « mentor » : vu chez Tof, l'écouteur en direct, qui
+  tournait depuis longtemps, ne reconnaissait RIEN (« mot d'activation : — ») alors que le même son rejoué à un
+  écouteur neuf (mentor.probe) donnait « mentor allume le buffet » (cause exacte non reproduite ici : 3 min de souffle
+  ne suffisent pas). Le journal donne aussi le retard de l'écoute et les morceaux de son perdus (file pleine).
   Jamais de « rien » silencieux (vu chez Tof : rien ne se passait, historique vide) : « Mentor » seul puis rien, ou
   une commande incomplète puis rien → une ligne dans « Dernières commandes » (étape `jamais_rien` d'ui_smoke). Sans « mentor » : rien. « heard » (texte, confiance) → ligne « Entendu : … » de la fenêtre.
   `MENTOR_DEBUG=1` : chaque phrase de (1) et (2) avec la confiance de chaque mot, crête du micro, gain, dernière

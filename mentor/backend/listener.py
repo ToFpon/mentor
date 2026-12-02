@@ -99,6 +99,9 @@ class Listener:
         self._awake_from = 0.0
         self._cmd = None
         self._wake = None
+        self._model = None
+        self.dropped = 0
+        self._grammar: Optional[list] = None
 
     # --- depuis les autres fils
     def start(self):
@@ -116,7 +119,7 @@ class Listener:
         try:
             self._q.put_nowait(pcm)
         except queue.Full:
-            pass
+            self.dropped += 1                            # écoute en retard sur le micro : son perdu (diagnostic)
 
     def set_grammar(self, phrases):
         """Grammaire des commandes (appareils changés, `commands.grammar`) : appliquée par le fil à son prochain
@@ -139,6 +142,7 @@ class Listener:
         tune_model(self.model_path)                      # pause tolérée au milieu d'une phrase (lu au chargement)
         try:
             model = Vosk(self.lib_path).model(self.model_path)
+            self._model = model
             self._wake = model.recognizer([commands.WAKE])
         except VoskError as e:
             self.on_event("error", str(e))
@@ -152,6 +156,7 @@ class Listener:
                     if self._cmd is not None:
                         self._cmd.free()
                     current = self._words
+                    self._grammar = current
                     try:
                         self._cmd = model.recognizer(current)
                         self._cmd_t0 = self._t
@@ -207,7 +212,8 @@ class Listener:
         conf = max((c for c, _e in hits), default=0.0)
         if DEBUG:
             debug("mot d'activation :", _words_text(words) or "—",
-                  f"| crête du micro {self._utt_peak:.4f}, gain ×{self.gain:.1f}")
+                  f"| crête du micro {self._utt_peak:.4f}, gain ×{self.gain:.1f}, "
+                  f"retard {self._q.qsize() / 10:.1f} s, morceaux perdus {self.dropped}")
             if self._utt:
                 save_wav(debug_wav(), bytes(self._utt))
             self._utt = bytearray()
@@ -216,6 +222,8 @@ class Listener:
         if not good:
             if hits:
                 self.on_event("heard", (text, conf))     # « mentor » pas assez sûr : montré, ignoré
+            if not self.awake:
+                self._fresh()
             return
         self._wake_end = good[-1]                        # la commande = les mots de l'écouteur 2 APRÈS ce temps
         # fin de la PHRASE (dernier mot, « [unk] » compris) : l'écouteur 2 doit l'avoir rendue en entier. Vu chez
@@ -258,6 +266,24 @@ class Listener:
             self._awake_from = max(wake_end, self._utt_end - 0.1)
             self._awake_until = time.monotonic() + self.follow_s
             self.on_event("wake", None)
+
+    def _fresh(self):
+        """Écouteurs NEUFS à la fin de chaque phrase sans « mentor ». Vu chez Tof : en direct, l'écouteur tournant depuis
+        longtemps ne reconnaissait RIEN (« mot d'activation : — »), alors que le même son, rejoué à un écouteur neuf
+        (mentor.probe), donnait « mentor allume le buffet ». Vosk adapte en continu son écoute (voix, bruit) : on ne
+        garde pas d'état d'une phrase à l'autre. Un centième de seconde."""
+        try:
+            wake = self._model.recognizer([commands.WAKE])
+            cmd = self._model.recognizer(self._grammar) if self._grammar is not None else None
+        except VoskError:
+            return
+        self._wake.free()
+        self._wake, self._wake_t0 = wake, self._t
+        if cmd is not None:
+            if self._cmd is not None:
+                self._cmd.free()
+            self._cmd, self._cmd_t0 = cmd, self._t
+        self._results.clear()
 
     def keep_awake(self):
         """Commande incomplète (« allume le », pause, « … chevet ») : l'application attend la suite."""
