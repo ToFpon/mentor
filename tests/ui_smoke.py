@@ -159,6 +159,23 @@ def vraie_voix(win):
 
 
 @step
+def jamais_rien(win):
+    """Vu chez Tof : rien ne se passait, rien dans l'historique. « Mentor » seul puis rien, ou une commande
+    incomplète puis rien : l'historique le dit."""
+    n = len(app.history)
+    app._listener_event("wake", None)
+    app._listener_event("sleep", None)
+    check(len(app.history) == n + 1 and not app.history[0].ok and app.history[0].heard == "mentor",
+          f"« Mentor » seul : noté ({app.history[0].message})")
+    if app.listener is not None:
+        app.run_command("allume le")
+        check(app._prefix is not None and len(app.history) == n + 1, "« allume le » : la suite est attendue")
+        app._listener_event("sleep", None)
+        check(len(app.history) == n + 2 and app.history[0].heard == "allume le", "commande incomplète : notée")
+    yield Wait(0.1)
+
+
+@step
 def micro_coupe(win):
     win.mute_button.set_active(True)
     yield Wait(0.2)

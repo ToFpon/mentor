@@ -84,6 +84,7 @@ class MentorApp(Adw.Application):
         self.euryclee = None
         self._pending = None                # (commande, texte entendu, échéance) en attente d'Euryclée
         self._prefix = None                 # (début de commande incomplet, échéance) : « allume le » … « chevet »
+        self._woke_alone = False            # « Mentor » seul entendu, commande attendue
         self._notifier = None
         self.ui_listeners: list = []        # fenêtre : fn(kind)
 
@@ -283,6 +284,7 @@ class MentorApp(Adw.Application):
             self.state, self.error = "error", str(data)
             self.emit("state")
         elif kind == "wake":
+            self._woke_alone = True
             self.awake = True
             self._sound("wake")
             self.emit("wake")
@@ -290,7 +292,16 @@ class MentorApp(Adw.Application):
         elif kind == "sleep":
             self.awake = False
             self.emit("wake")
+            # jamais un « rien » silencieux (vu chez Tof : rien ne se passait, rien dans l'historique)
+            if self._prefix is not None:
+                text = self._prefix[0]
+                self._prefix = None
+                self._result(text, False, tr("Commande incomplète : la suite n'est pas venue"))
+            elif self._woke_alone:
+                self._result("mentor", False, tr("« Mentor » entendu, mais pas de commande ensuite"))
+            self._woke_alone = False
         elif kind == "command":
+            self._woke_alone = False
             self.run_command(data)
         elif kind == "heard":
             self.heard = data

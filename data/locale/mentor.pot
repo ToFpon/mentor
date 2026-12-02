@@ -11,7 +11,7 @@ msgstr ""
 msgid "Je n'ai pas compris"
 msgstr ""
 
-#: mentor/app.py:457
+#: mentor/app.py:479
 msgid "À l'écoute de « Mentor »"
 msgstr ""
 
@@ -19,31 +19,31 @@ msgstr ""
 msgid "Démarrer sans fenêtre, dans la barre du haut"
 msgstr ""
 
-#: mentor/app.py:448
+#: mentor/app.py:470
 msgid "Moteur de reconnaissance à installer"
 msgstr ""
 
-#: mentor/app.py:450
+#: mentor/app.py:472
 msgid "Préparation…"
 msgstr ""
 
-#: mentor/app.py:452
+#: mentor/app.py:474
 msgid "Micro indisponible"
 msgstr ""
 
-#: mentor/app.py:454
+#: mentor/app.py:476
 msgid "Micro coupé"
 msgstr ""
 
-#: mentor/app.py:456
+#: mentor/app.py:478
 msgid "J'écoute votre commande…"
 msgstr ""
 
-#: mentor/app.py:491
+#: mentor/app.py:513
 msgid "Reconnaissance vocale"
 msgstr ""
 
-#: mentor/app.py:494
+#: mentor/app.py:516
 msgid "Remerciements"
 msgstr ""
 
@@ -55,39 +55,39 @@ msgstr ""
 msgid "Je ne connais pas cette scène"
 msgstr ""
 
-#: mentor/app.py:154
+#: mentor/app.py:156
 msgid "Mentor se lancera à l'ouverture de session (Préférences pour changer)"
 msgstr ""
 
-#: mentor/app.py:351
+#: mentor/app.py:373
 msgid "Pas de bus de session"
 msgstr ""
 
-#: mentor/app.py:363
+#: mentor/app.py:385
 msgid "Aucun appareil à commander"
 msgstr ""
 
-#: mentor/app.py:370
+#: mentor/app.py:392
 msgid "Euryclée n'est pas lancée"
 msgstr ""
 
-#: mentor/app.py:379
+#: mentor/app.py:401
 msgid "Euryclée ne répond pas"
 msgstr ""
 
-#: mentor/app.py:489
+#: mentor/app.py:511
 msgid "Votre maison à la voix, sans Internet"
 msgstr ""
 
-#: mentor/app.py:235
+#: mentor/app.py:237
 msgid "Micro introuvable"
 msgstr ""
 
-#: mentor/app.py:469
+#: mentor/app.py:491
 msgid "Afficher Mentor"
 msgstr ""
 
-#: mentor/app.py:470 mentor/ui/window.py:61
+#: mentor/app.py:492 mentor/ui/window.py:61
 msgid "Quitter"
 msgstr ""
 
@@ -103,24 +103,32 @@ msgstr ""
 msgid "« {0} » ne règle pas sa luminosité"
 msgstr ""
 
-#: mentor/app.py:364
+#: mentor/app.py:386
 msgid "{n} appareil allumé"
 msgid_plural "{n} appareils allumés"
 msgstr[0] ""
 msgstr[1] ""
 
-#: mentor/app.py:365
+#: mentor/app.py:387
 msgid "{n} appareil éteint"
 msgid_plural "{n} appareils éteints"
 msgstr[0] ""
 msgstr[1] ""
 
-#: mentor/app.py:468
+#: mentor/app.py:490
 msgid "Rouvrir le micro"
 msgstr ""
 
-#: mentor/app.py:468
+#: mentor/app.py:490
 msgid "Couper le micro"
+msgstr ""
+
+#: mentor/app.py:299
+msgid "Commande incomplète : la suite n'est pas venue"
+msgstr ""
+
+#: mentor/app.py:301
+msgid "« Mentor » entendu, mais pas de commande ensuite"
 msgstr ""
 
 #: mentor/features.py:31

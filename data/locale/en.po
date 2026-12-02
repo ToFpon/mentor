@@ -12,7 +12,7 @@ msgstr ""
 msgid "Je n'ai pas compris"
 msgstr "I did not understand"
 
-#: mentor/app.py:457
+#: mentor/app.py:479
 msgid "À l'écoute de « Mentor »"
 msgstr "Listening for “Mentor”"
 
@@ -20,31 +20,31 @@ msgstr "Listening for “Mentor”"
 msgid "Démarrer sans fenêtre, dans la barre du haut"
 msgstr "Start without a window, in the top bar"
 
-#: mentor/app.py:448
+#: mentor/app.py:470
 msgid "Moteur de reconnaissance à installer"
 msgstr "Speech engine to install"
 
-#: mentor/app.py:450
+#: mentor/app.py:472
 msgid "Préparation…"
 msgstr "Getting ready…"
 
-#: mentor/app.py:452
+#: mentor/app.py:474
 msgid "Micro indisponible"
 msgstr "Microphone unavailable"
 
-#: mentor/app.py:454
+#: mentor/app.py:476
 msgid "Micro coupé"
 msgstr "Microphone off"
 
-#: mentor/app.py:456
+#: mentor/app.py:478
 msgid "J'écoute votre commande…"
 msgstr "Listening to your command…"
 
-#: mentor/app.py:491
+#: mentor/app.py:513
 msgid "Reconnaissance vocale"
 msgstr "Speech recognition"
 
-#: mentor/app.py:494
+#: mentor/app.py:516
 msgid "Remerciements"
 msgstr "Thanks"
 
@@ -56,39 +56,39 @@ msgstr "I only heard “Mentor”"
 msgid "Je ne connais pas cette scène"
 msgstr "I do not know this scene"
 
-#: mentor/app.py:154
+#: mentor/app.py:156
 msgid "Mentor se lancera à l'ouverture de session (Préférences pour changer)"
 msgstr "Mentor will start when you log in (Preferences to change this)"
 
-#: mentor/app.py:351
+#: mentor/app.py:373
 msgid "Pas de bus de session"
 msgstr "No session bus"
 
-#: mentor/app.py:363
+#: mentor/app.py:385
 msgid "Aucun appareil à commander"
 msgstr "No device to control"
 
-#: mentor/app.py:370
+#: mentor/app.py:392
 msgid "Euryclée n'est pas lancée"
 msgstr "Euryclée is not running"
 
-#: mentor/app.py:379
+#: mentor/app.py:401
 msgid "Euryclée ne répond pas"
 msgstr "Euryclée does not answer"
 
-#: mentor/app.py:489
+#: mentor/app.py:511
 msgid "Votre maison à la voix, sans Internet"
 msgstr "Your home by voice, without the Internet"
 
-#: mentor/app.py:235
+#: mentor/app.py:237
 msgid "Micro introuvable"
 msgstr "No microphone found"
 
-#: mentor/app.py:469
+#: mentor/app.py:491
 msgid "Afficher Mentor"
 msgstr "Show Mentor"
 
-#: mentor/app.py:470 mentor/ui/window.py:61
+#: mentor/app.py:492 mentor/ui/window.py:61
 msgid "Quitter"
 msgstr "Quit"
 
@@ -104,25 +104,33 @@ msgstr "Switch “{0}” on or off?"
 msgid "« {0} » ne règle pas sa luminosité"
 msgstr "“{0}” cannot change its brightness"
 
-#: mentor/app.py:364
+#: mentor/app.py:386
 msgid "{n} appareil allumé"
 msgid_plural "{n} appareils allumés"
 msgstr[0] "{n} device on"
 msgstr[1] "{n} devices on"
 
-#: mentor/app.py:365
+#: mentor/app.py:387
 msgid "{n} appareil éteint"
 msgid_plural "{n} appareils éteints"
 msgstr[0] "{n} device off"
 msgstr[1] "{n} devices off"
 
-#: mentor/app.py:468
+#: mentor/app.py:490
 msgid "Rouvrir le micro"
 msgstr "Turn the microphone back on"
 
-#: mentor/app.py:468
+#: mentor/app.py:490
 msgid "Couper le micro"
 msgstr "Turn the microphone off"
+
+#: mentor/app.py:299
+msgid "Commande incomplète : la suite n'est pas venue"
+msgstr "Incomplete command: the rest did not come"
+
+#: mentor/app.py:301
+msgid "« Mentor » entendu, mais pas de commande ensuite"
+msgstr "“Mentor” heard, but no command after it"
 
 #: mentor/features.py:31
 msgid "Sons"

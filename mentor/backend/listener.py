@@ -169,7 +169,7 @@ class Listener:
                     self._sleep()
                 if pcm is None or self._cmd is None:
                     if self._wake_end is not None and self._cmd is not None:
-                        self._resolve(self._t)           # délai de l'écouteur 2 dépassé
+                        self._resolve(self._t, force=True)   # plus de son (micro coupé, fin d'un fichier)
                     self._busy = False
                     continue
                 try:
@@ -223,10 +223,12 @@ class Listener:
         self._utt_end = max(e for _w, _c, _s, e in words) + self._wake_t0
         self._wake_count = self._cmd_count
         self._wake_conf = conf
-        self._deadline = time.monotonic() + 1.5          # l'écouteur 2 finit sa phrase un peu après, parfois
+        # l'écouteur 2 finit sa phrase un peu après : attente comptée en SON traité (3 s), pas à l'horloge — un
+        # processeur moins rapide que le temps réel faisait abandonner avant qu'il ait fini (« Mentor » seul supposé)
+        self._deadline = self._t + 3.0
         self._awake_until = 0.0
 
-    def _resolve(self, now: float):
+    def _resolve(self, now: float, force: bool = False):
         """Mots de l'écouteur 2 dits après « mentor » : une commande, ou rien encore (« Mentor » seul → attente)."""
         if self._wake_end is None:
             if self.awake:
@@ -242,7 +244,7 @@ class Listener:
             return
         after = [(w, c, s, e) for words in self._results for (w, c, s, e) in words if s >= self._wake_end - 0.05]
         finished = any(e >= self._utt_end - 0.3 for words in self._results for (_w, _c, _s, e) in words)
-        if not finished and time.monotonic() < self._deadline:
+        if not finished and self._t < self._deadline and not force:
             return                                       # l'écouteur 2 n'a pas encore fini sa phrase
         tokens = [w for w, *_r in after if w not in ("[unk]", commands.WAKE)]
         debug("commande :", _words_text(after) or "—")

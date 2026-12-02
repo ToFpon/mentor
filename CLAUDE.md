@@ -56,11 +56,14 @@ directement. Nom : Mentor, dont Athéna prend les traits pour guider Télémaque
   était pris pour « l'inter » (un mot de ses appareils), rien ne se passait ; seul, il est reconnu (0,63). Essai
   intermédiaire écarté : rejouer le son qui suit « mentor » à un écouteur remis à zéro (« allume le chambre » pour
   « chevet » : pas adapté à la voix). Phrase de (1) avec « mentor » (confiance ≥ seuil : strict 0,55 / normal 0,3 /
-  souple 0,15) → la commande = les mots de (2) qui commencent APRÈS la fin de « mentor » (on attend que (2) ait rendu
+  souple 0,15) → la commande = les mots de (2) qui commencent APRÈS la fin de « mentor » (on attend — en SON traité, 3 s, pas à l'horloge : un
+  processeur plus lent que le temps réel faisait abandonner trop tôt — que (2) ait rendu
   sa phrase JUSQU'À SON DERNIER MOT, `_utt_end`, 1,5 s au plus — vu chez Tof : il rendait d'abord le seul son de
   « mentor », « allume le » était perdu) ; aucun → « wake », (2) écoute `follow_s` secondes, sa première phrase
   non vide = la commande. Commande incomplète (`commands.incomplete` : « allume le », pause, « … chevet », vu chez
-  Tof) : l'application garde le début (`_prefix`, `follow_s`) et `keep_awake` laisse l'écoute ouverte pour la suite. Sans « mentor » : rien. « heard » (texte, confiance) → ligne « Entendu : … » de la fenêtre.
+  Tof) : l'application garde le début (`_prefix`, `follow_s`) et `keep_awake` laisse l'écoute ouverte pour la suite.
+  Jamais de « rien » silencieux (vu chez Tof : rien ne se passait, historique vide) : « Mentor » seul puis rien, ou
+  une commande incomplète puis rien → une ligne dans « Dernières commandes » (étape `jamais_rien` d'ui_smoke). Sans « mentor » : rien. « heard » (texte, confiance) → ligne « Entendu : … » de la fenêtre.
   `MENTOR_DEBUG=1` : chaque phrase de (1) et (2) avec la confiance de chaque mot, crête du micro, gain, dernière
   phrase dans ~/.cache/mentor/derniere-phrase.wav. Gain automatique COUPÉ par défaut (`MENTOR_GAIN=1`) : il
   amplifiait le souffle ×20 entre deux phrases, et chez Tof (crête 0,15) Vosk ne reconnaissait plus rien — reproduit
