@@ -58,6 +58,45 @@ def supported() -> bool:
     return arch() in LIBS
 
 
+# ------------------------------------------------------------------ découpage des phrases
+
+# Silence (en secondes) après lequel Vosk juge une phrase finie. Le petit modèle français dit 0,5 / 1,0 / 2,0 : vu chez
+# Tof, « Mentor, allume le… (respiration) … chevet » était coupé avant la fin. Vosk 0.3.45 ne permet pas de le changer
+# par son API (vosk_recognizer_set_endpointer_delays arrive en 0.3.47) : on règle conf/model.conf, lu au chargement.
+ENDPOINTS = {"rule2": 1.0, "rule3": 1.5, "rule4": 2.5}
+
+
+def tune_model(path: str) -> bool:
+    """Règle le découpage des phrases du modèle (`ENDPOINTS`). True si le fichier a changé."""
+    conf = os.path.join(path, "conf", "model.conf")
+    try:
+        with open(conf, encoding="utf-8") as f:
+            lines = f.read().splitlines()
+    except OSError:
+        return False
+    out, seen = [], set()
+    for line in lines:
+        key = line.split("=", 1)[0]
+        rule = next((r for r in ENDPOINTS if key == f"--endpoint.{r}.min-trailing-silence"), None)
+        if rule:
+            seen.add(rule)
+            line = f"{key}={ENDPOINTS[rule]}"
+        out.append(line)
+    for rule in ENDPOINTS:
+        if rule not in seen:
+            out.append(f"--endpoint.{rule}.min-trailing-silence={ENDPOINTS[rule]}")
+    if out == lines:
+        return False
+    tmp = conf + ".tmp"
+    try:
+        with open(tmp, "w", encoding="utf-8") as f:
+            f.write("\n".join(out) + "\n")
+        os.replace(tmp, conf)
+    except OSError:
+        return False
+    return True
+
+
 # ------------------------------------------------------------------ vocabulaire du modèle
 
 def _read_string(f) -> str:

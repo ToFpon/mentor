@@ -84,7 +84,7 @@ def as_mentor(phrases, pcm: bytes, cat) -> str:
         time.sleep(0.05)
     while lis._cmd is None and time.monotonic() < end:     # grammaire prête
         time.sleep(0.05)
-    data = pcm + bytes(32000)
+    data = pcm + bytes(80000)                                # 2,5 s : Vosk attend jusqu'à 1,5 s de silence
     for i in range(0, len(data), 3200):
         lis.feed(data[i:i + 3200])
     lis.flush()

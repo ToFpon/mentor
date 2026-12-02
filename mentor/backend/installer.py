@@ -102,6 +102,7 @@ def install(lang: str = "fr", log: Log = lambda s: None, progress: Progress = la
         mdir = os.path.join(work, "model", mname)
         if so is None or not os.path.isfile(os.path.join(mdir, "am", "final.mdl")):
             raise InstallError("content")
+        vosk.tune_model(mdir)
         libdir = os.path.join(work, "vosk")
         os.makedirs(libdir)
         os.replace(so, os.path.join(libdir, "libvosk.so"))

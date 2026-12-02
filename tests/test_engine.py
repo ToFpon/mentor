@@ -166,7 +166,7 @@ def speech(text: str) -> bytes:
         buf = sample.get_buffer()
         out += buf.extract_dup(0, buf.get_size())
     p.set_state(Gst.State.NULL)
-    return bytes(16000) + out + bytes(32000)
+    return bytes(16000) + out + bytes(80000)       # 2,5 s : Vosk attend 1 à 1,5 s de silence pour conclure
 
 
 @unittest.skipUnless(_real_paths()[0], "Vosk, le modèle français ou espeak-ng absents")
@@ -227,6 +227,19 @@ class RealRecognitionTest(unittest.TestCase):
         self.assertIn(("wake", None), ev)
         c = self.command("éteins le chevet")
         self.assertEqual((c.target, c.on), ("l2", False))
+
+    def test_breath_inside_command(self):
+        """Vu chez Tof : sa phrase était coupée avant la fin. Une respiration de 0,8 s au milieu ne coupe plus."""
+        self.events.clear()
+        pcm = speech("Mentor, allume le")[:-80000] + bytes(int(0.8 * 32000)) + speech("chevet")[16000:]
+        for i in range(0, len(pcm), 3200):
+            self.lis.feed(pcm[i:i + 3200])
+        self.lis.flush()
+        time.sleep(0.3)
+        cmds = [d for k, d in self.events if k == "command"]
+        self.assertEqual(len(cmds), 1, self.events)
+        c = commands.parse(cmds[0], self.cat)
+        self.assertEqual((c.action, c.target, c.on), ("power", "l2", True))
 
     def test_pause_inside_command(self):
         """Vu chez Tof : « Mentor allume le » — pause — « chevet ». Rien ne doit se perdre : le début est gardé

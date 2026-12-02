@@ -118,6 +118,23 @@ class ParseTest(unittest.TestCase):
             p("éteins la fenêtre")                                       # un capteur ne se commande pas
 
 
+class TuneModelTest(unittest.TestCase):
+    def test_endpoints(self):
+        import tempfile
+        from mentor.backend import vosk
+        d = tempfile.mkdtemp()
+        os.makedirs(os.path.join(d, "conf"))
+        conf = os.path.join(d, "conf", "model.conf")
+        with open(conf, "w") as f:
+            f.write("--beam=13.0\n--endpoint.rule2.min-trailing-silence=0.5\n--endpoint.rule3.min-trailing-silence=1.0\n")
+        self.assertTrue(vosk.tune_model(d))
+        text = open(conf).read()
+        self.assertIn("--beam=13.0", text)
+        self.assertIn("--endpoint.rule2.min-trailing-silence=1.0", text)
+        self.assertIn("--endpoint.rule4.min-trailing-silence=2.5", text)
+        self.assertFalse(vosk.tune_model(d))                  # déjà réglé : rien ne change
+
+
 class VocabularyTest(unittest.TestCase):
     def test_words(self):
         v = c.vocabulary(CAT)

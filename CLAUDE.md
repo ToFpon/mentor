@@ -45,6 +45,10 @@ directement. Nom : Mentor, dont Athéna prend les traits pour guider Télémaque
   « SM1 », « CH3 », « X20 » — Vosk ne connaît que des mots) : `words_of` → « lampe deux », « sm un », « x vingt » ;
   la partie lettres d'un code (« sm », « ch ») reste signalée. Le nombre d'une luminosité est cherché HORS des mots
   du nom (« allume la lampe deux » ≠ 2 %) ; « un » / « une » ne sont plus des mots de liaison (« Lampe 1 »).
+  Découpage des phrases (`vosk.tune_model`, à l'installation et au chargement) : conf/model.conf du modèle passé
+  de 0,5 / 1,0 / 2,0 s à 1,0 / 1,5 / 2,5 s de silence (`ENDPOINTS`) — vu chez Tof : « Mentor, allume le…
+  (respiration) … chevet » coupé avant la fin ; Vosk 0.3.45 n'a pas d'API pour ça (set_endpointer_delays : 0.3.47).
+  Tests : 2,5 s de silence après chaque phrase d'espeak (sinon la phrase déborde sur le test suivant).
   Journal de Kaldi au niveau -2 (erreurs) : à -1, un avertissement par morceau de grammaire contenant un mot inconnu.
 - `backend/listener.py` : DEUX écouteurs Vosk qui entendent TOUT, en continu, sur une horloge commune (secondes de
   son reçues, décalée de la création de chacun) : (1) « mentor » seul (grammaire ["mentor", "[unk]"]), (2) les

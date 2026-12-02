@@ -129,6 +129,8 @@ class Listener:
 
     # --- fil d'écoute
     def _run(self):
+        from .vosk import tune_model
+        tune_model(self.model_path)                      # pause tolérée au milieu d'une phrase (lu au chargement)
         try:
             model = Vosk(self.lib_path).model(self.model_path)
             self._wake = model.recognizer([commands.WAKE])
