@@ -318,6 +318,13 @@ def _one(found: list, what: str):
     return found[0] if found else None
 
 
+def incomplete(text: str) -> bool:
+    """Un verbe sans ce qu'il commande (« allume le », « mets la ») : la suite arrive après une pause."""
+    said = [base(w) for w in text.lower().split() if w not in ("[unk]", WAKE)]
+    verbs = ON | OFF | SET | VAC_START | SCENE_VERBS
+    return bool(said) and any(w in verbs for w in said) and all(w in verbs or w in LINKS or w == "l'" for w in said)
+
+
 def _last_verb(said: list) -> Optional[bool]:
     """Allumer (True), éteindre (False) : le dernier verbe dit gagne ; None sans verbe."""
     for w in reversed(said):

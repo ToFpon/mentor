@@ -53,8 +53,10 @@ directement. Nom : Mentor, dont Athéna prend les traits pour guider Télémaque
   intermédiaire écarté : rejouer le son qui suit « mentor » à un écouteur remis à zéro (« allume le chambre » pour
   « chevet » : pas adapté à la voix). Phrase de (1) avec « mentor » (confiance ≥ seuil : strict 0,55 / normal 0,3 /
   souple 0,15) → la commande = les mots de (2) qui commencent APRÈS la fin de « mentor » (on attend que (2) ait rendu
-  sa phrase : `_cmd_count`, 1,5 s au plus) ; aucun → « wake », (2) écoute `follow_s` secondes, sa première phrase
-  non vide = la commande. Sans « mentor » : rien. « heard » (texte, confiance) → ligne « Entendu : … » de la fenêtre.
+  sa phrase JUSQU'À SON DERNIER MOT, `_utt_end`, 1,5 s au plus — vu chez Tof : il rendait d'abord le seul son de
+  « mentor », « allume le » était perdu) ; aucun → « wake », (2) écoute `follow_s` secondes, sa première phrase
+  non vide = la commande. Commande incomplète (`commands.incomplete` : « allume le », pause, « … chevet », vu chez
+  Tof) : l'application garde le début (`_prefix`, `follow_s`) et `keep_awake` laisse l'écoute ouverte pour la suite. Sans « mentor » : rien. « heard » (texte, confiance) → ligne « Entendu : … » de la fenêtre.
   `MENTOR_DEBUG=1` : chaque phrase de (1) et (2) avec la confiance de chaque mot, crête du micro, gain, dernière
   phrase dans ~/.cache/mentor/derniere-phrase.wav. Gain automatique (`_amplify`, ×20 au plus). Une exception dans le
   fil devient un « error ». `flush` (tests) attend la fin du traitement.

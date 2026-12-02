@@ -228,6 +228,18 @@ class RealRecognitionTest(unittest.TestCase):
         c = self.command("éteins le chevet")
         self.assertEqual((c.target, c.on), ("l2", False))
 
+    def test_pause_inside_command(self):
+        """Vu chez Tof : « Mentor allume le » — pause — « chevet ». Rien ne doit se perdre : le début est gardé
+        (l'application, `commands.incomplete`), la suite arrive pendant que l'écoute reste ouverte."""
+        first = [d for k, d in self.say("Mentor, allume le") if k == "command"]
+        self.assertEqual(len(first), 1, self.events)
+        self.assertTrue(commands.incomplete(first[0]), first)
+        self.lis.keep_awake()                            # ce que fait l'application
+        rest = [d for k, d in self.say("chevet") if k == "command"]
+        self.assertEqual(len(rest), 1, self.events)
+        c = commands.parse(f"{first[0]} {rest[0]}", self.cat)
+        self.assertEqual((c.action, c.target, c.on), ("power", "l2", True))
+
     def test_no_wake_word_no_command(self):
         ev = self.say("Bonjour tout le monde, il fait beau aujourd'hui dans le salon")
         self.assertFalse([e for e in ev if e[0] in ("command", "wake")], ev)

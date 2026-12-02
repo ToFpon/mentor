@@ -88,6 +88,7 @@ class Listener:
         self._wake_count = 0
         self._wake_end: Optional[float] = None  # fin du dernier « mentor » sûr, en attente de l'écouteur 2
         self._wake_conf = 0.0
+        self._utt_end = 0.0
         self._deadline = 0.0
         self._awake_from = 0.0
         self._cmd = None
@@ -209,6 +210,9 @@ class Listener:
                 self.on_event("heard", (text, conf))     # « mentor » pas assez sûr : montré, ignoré
             return
         self._wake_end = good[-1]                        # la commande = les mots de l'écouteur 2 APRÈS ce temps
+        # fin de la PHRASE (dernier mot, « [unk] » compris) : l'écouteur 2 doit l'avoir rendue en entier. Vu chez
+        # Tof : il rendait d'abord le seul son de « mentor » (« l'inter »), « allume le » était perdu
+        self._utt_end = max(e for _w, _c, _s, e in words) + self._wake_t0
         self._wake_count = self._cmd_count
         self._wake_conf = conf
         self._deadline = time.monotonic() + 1.5          # l'écouteur 2 finit sa phrase un peu après, parfois
@@ -229,9 +233,7 @@ class Listener:
                         return
             return
         after = [(w, c, s, e) for words in self._results for (w, c, s, e) in words if s >= self._wake_end - 0.05]
-        # l'écouteur 2 a fini la phrase de « mentor » : une phrase rendue depuis, ou déjà rendue au-delà de « mentor »
-        finished = self._cmd_count > self._wake_count or any(
-            e >= self._wake_end - 0.3 for words in self._results for (_w, _c, _s, e) in words)
+        finished = any(e >= self._utt_end - 0.3 for words in self._results for (_w, _c, _s, e) in words)
         if not finished and time.monotonic() < self._deadline:
             return                                       # l'écouteur 2 n'a pas encore fini sa phrase
         tokens = [w for w, *_r in after if w not in ("[unk]", commands.WAKE)]
@@ -243,9 +245,14 @@ class Listener:
         if tokens:
             self.on_event("command", " ".join(tokens))
         else:                                            # « Mentor » seul : la commande arrive ensuite
-            self._awake_from = max(wake_end, now)
+            self._awake_from = max(wake_end, self._utt_end - 0.1)
             self._awake_until = time.monotonic() + self.follow_s
             self.on_event("wake", None)
+
+    def keep_awake(self):
+        """Commande incomplète (« allume le », pause, « … chevet ») : l'application attend la suite."""
+        self._awake_from = self._t
+        self._awake_until = time.monotonic() + self.follow_s
 
     def _sleep(self):
         self._awake_until = 0.0

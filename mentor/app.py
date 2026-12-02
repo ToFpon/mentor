@@ -83,6 +83,7 @@ class MentorApp(Adw.Application):
         self.heard = None                   # (texte, confiance de « mentor » ou None) : dernière phrase entendue
         self.euryclee = None
         self._pending = None                # (commande, texte entendu, échéance) en attente d'Euryclée
+        self._prefix = None                 # (début de commande incomplet, échéance) : « allume le » … « chevet »
         self._notifier = None
         self.ui_listeners: list = []        # fenêtre : fn(kind)
 
@@ -337,6 +338,16 @@ class MentorApp(Adw.Application):
     # ------------------------------------------------ commandes
     def run_command(self, text: str):
         """Commande entendue (ou tapée) : comprise d'après les appareils connus, envoyée à Euryclée."""
+        if self._prefix is not None and time.monotonic() < self._prefix[1]:
+            text = f"{self._prefix[0]} {text}"           # « allume le » … « chevet »
+        self._prefix = None
+        if commands.incomplete(text) and self.listener is not None:
+            self._prefix = (text, time.monotonic() + float(settings["follow_s"]))
+            self.listener.keep_awake()
+            self.awake = True
+            self._sound("wake")
+            self.emit("wake")
+            return
         self.awake = False
         self.emit("wake")
         try:

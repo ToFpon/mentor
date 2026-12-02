@@ -105,6 +105,14 @@ class ParseTest(unittest.TestCase):
         lexicon = c.vocabulary(cat) - {"sm"}
         self.assertEqual(c.unhearable(cat, lexicon), [("Prise SM3", ["sm"])])
 
+    def test_incomplete(self):
+        """Vu chez Tof : « Mentor allume le » … (pause) … « chevet »."""
+        self.assertTrue(c.incomplete("allume le"))
+        self.assertTrue(c.incomplete("mets la"))
+        self.assertFalse(c.incomplete("allume le chevet"))
+        self.assertFalse(c.incomplete("le"))
+        self.assertFalse(c.incomplete("éteins toutes les lumières"))
+
     def test_only_controllable(self):
         with self.assertRaises(c.NotUnderstood):
             p("éteins la fenêtre")                                       # un capteur ne se commande pas
