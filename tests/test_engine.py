@@ -253,6 +253,25 @@ class RealRecognitionTest(unittest.TestCase):
         c = commands.parse(f"{first[0]} {rest[0]}", self.cat)
         self.assertEqual((c.action, c.target, c.on), ("power", "l2", True))
 
+    def test_second_reading(self):
+        """Vu chez Tof : en direct, une phrase finie où l'on a parlé (crête 0,41) donnait « mot d'activation : — »,
+        alors que le même son, relu par un écouteur neuf, contenait « mentor ». Cette fin de phrase vide déclenche la
+        seconde lecture, qui rattrape la commande."""
+        lis = self.lis
+        self.events.clear()
+        lis._utt = bytearray(speech("Mentor, allume le chevet"))
+        lis._utt_peak = 0.41
+        lis._wake_result("", [])                         # ce que l'écoute en direct rendait chez Tof
+        cmds = [d for k, d in self.events if k == "command"]
+        self.assertEqual(len(cmds), 1, self.events)
+        c = commands.parse(cmds[0], self.cat)
+        self.assertEqual((c.action, c.target, c.on), ("power", "l2", True))
+        self.events.clear()
+        lis._utt = bytearray(speech("Bonjour tout le monde, il fait beau"))
+        lis._utt_peak = 0.4
+        lis._wake_result("", [])                         # sans « mentor » : rien, même relue
+        self.assertFalse([e for e in self.events if e[0] in ("command", "wake")], self.events)
+
     def test_no_wake_word_no_command(self):
         ev = self.say("Bonjour tout le monde, il fait beau aujourd'hui dans le salon")
         self.assertFalse([e for e in ev if e[0] in ("command", "wake")], ev)

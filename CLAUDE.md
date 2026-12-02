@@ -66,6 +66,12 @@ directement. Nom : Mentor, dont Athéna prend les traits pour guider Télémaque
   tournait depuis longtemps, ne reconnaissait RIEN (« mot d'activation : — ») alors que le même son rejoué à un
   écouteur neuf (mentor.probe) donnait « mentor allume le buffet » (cause exacte non reproduite ici : 3 min de souffle
   ne suffisent pas). Le journal donne aussi le retard de l'écoute et les morceaux de son perdus (file pleine).
+  SECONDE LECTURE (`_second_reading`) : ça n'a pas suffi chez Tof (écouteurs neufs, 0 s de retard, 0 morceau perdu,
+  toujours « mot d'activation : — » sur sa voix, crêtes 0,08 à 0,41). Une phrase finie SANS aucun mot reconnu mais où
+  l'on a parlé (crête ≥ `SECOND_PEAK` 0,03) est relue en entier par des écouteurs neufs, comme mentor.probe (qui
+  comprend ces mêmes sons) : « mentor » trouvé → le son qui suit relu par l'écouteur des commandes (+ 2 s de silence).
+  Test : `test_second_reading`. Cause de l'écart direct / relu toujours inconnue (fichiers de Tof à étudier).
+  NOTE : un écouteur qui ne trouve aucun de ses mots ne termine pas toujours sa phrase (règle 4 : 2,5 s de silence).
   Jamais de « rien » silencieux (vu chez Tof : rien ne se passait, historique vide) : « Mentor » seul puis rien, ou
   une commande incomplète puis rien → une ligne dans « Dernières commandes » (étape `jamais_rien` d'ui_smoke). Sans « mentor » : rien. « heard » (texte, confiance) → ligne « Entendu : … » de la fenêtre.
   `MENTOR_DEBUG=1` : chaque phrase de (1) et (2) avec la confiance de chaque mot, crête du micro, gain, dernière
