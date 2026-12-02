@@ -69,6 +69,13 @@
   </requires>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.2.0" date="2026-12-02">
+      <description>
+        <ul>
+          <li>Listening bubble: a small translucent bubble at the bottom right of the screen while Mentor runs in the background, with a line that waves with the microphone sound and the command received below it (can be switched off in the preferences)</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.1.0" date="2026-12-02">
       <description>
         <ul>

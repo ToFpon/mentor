@@ -157,5 +157,6 @@ de 512 caractères. Paquet vérifié ici : dpkg-buildpackage, lintian sans remar
 
 1. FAIT et publié en 0.1.0 (validé par Tof : « BINGO ! », plusieurs commandes sans accroc) : écoute, mot « Mentor », commandes en français vers Euryclée, installation de
    Vosk, arrière-plan, traductions de l'interface, paquet, site.
-2. Plus tard (idées) : réponse vocale (espeak-ng / Piper), commandes en anglais et en allemand (modèles Vosk
+2. FAIT et publié en 0.2.0 (validé par Tof : « magnifique ») : bulle d'écoute en bas à droite.
+3. Plus tard (idées) : réponse vocale (espeak-ng / Piper), commandes en anglais et en allemand (modèles Vosk
    small-en / small-de + règles), autres cibles (Ithaca, Nausicaa par MPRIS).

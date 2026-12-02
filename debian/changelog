@@ -1,3 +1,12 @@
+mentor (0.2.0~noble1) noble; urgency=medium
+
+  * Bulle d'écoute : petite bulle translucide en bas à droite de l'écran
+    quand Mentor est en arrière-plan, avec une ligne qui ondule au son du
+    micro et, dessous, la commande reçue puis son résultat (désactivable
+    dans les Préférences).
+
+ -- Tof <nourpon@gmail.com>  Wed, 02 Dec 2026 18:04:04 +0000
+
 mentor (0.1.0~noble1) noble; urgency=medium
 
   * Première version : écoute du mot « Mentor », commandes en français
