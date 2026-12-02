@@ -154,7 +154,7 @@ class Model:
 
 class Recognizer:
     """Grammaire = morceaux de phrases (« allume le chevet ») que Vosk enchaîne. Résultats : (texte,
-    [(mot, confiance)])."""
+    [(mot, confiance, début, fin)]) — temps en secondes depuis la création (ou le dernier `reset`)."""
 
     def __init__(self, model: Model, words: Optional[list[str]]):
         """`words` None : sans grammaire (diagnostic : ce que Vosk entend librement)."""
@@ -179,7 +179,8 @@ class Recognizer:
             d = json.loads(raw.decode("utf-8", "replace"))
         except ValueError:
             return "", []
-        words = [(w.get("word", ""), float(w.get("conf", 0))) for w in d.get("result", [])]
+        words = [(w.get("word", ""), float(w.get("conf", 0)), float(w.get("start", 0)), float(w.get("end", 0)))
+                 for w in d.get("result", [])]
         return d.get("text", d.get("partial", "")), words
 
     def result(self) -> tuple[str, list]:

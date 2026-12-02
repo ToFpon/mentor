@@ -67,8 +67,42 @@ def run(model, phrases, pcm: bytes, label: str):
             out.append(rec.result())
     out.append(rec.final())
     rec.free()
-    said = [" ".join(f"{w}({c:.2f})" for w, c in words) or text or "—" for text, words in out if text or words]
+    said = [" ".join(f"{w}({c:.2f})" for w, c, *_t in words) or text or "—" for text, words in out if text or words]
     print(f"{label:<28} {' | '.join(said) or '— (rien)'}")
+
+
+def as_mentor(phrases, pcm: bytes, cat) -> str:
+    """La phrase rejouée exactement comme Mentor l'écoute : écouteur « mentor » + écouteur des commandes."""
+    import time
+    from .backend.listener import Listener
+    events = []
+    lis = Listener(vosk.model_path(), lambda k, d: events.append((k, d)))
+    lis.set_grammar(phrases)
+    lis.start()
+    end = time.monotonic() + 30
+    while not lis.ready and time.monotonic() < end:
+        time.sleep(0.05)
+    while lis._cmd is None and time.monotonic() < end:     # grammaire prête
+        time.sleep(0.05)
+    data = pcm + bytes(32000)
+    for i in range(0, len(data), 3200):
+        lis.feed(data[i:i + 3200])
+    lis.flush()
+    time.sleep(2.0)                                          # délai de l'écouteur 2
+    lis.stop()
+    out = []
+    for kind, d in events:
+        if kind == "heard":
+            out.append(f"entendu « {d[0]} »" + (f" (mentor {d[1]:.2f})" if d[1] is not None else ""))
+        elif kind == "command":
+            try:
+                c = commands.parse(d, cat)
+                out.append(f"→ {c.action} {c.label or c.target} {c.names or ''}".rstrip())
+            except commands.NotUnderstood as e:
+                out.append(f"→ pas compris ({e.code})")
+        elif kind == "wake":
+            out.append("→ « Mentor » seul : attend la commande")
+    return " ; ".join(out) or "— (rien : « mentor » pas entendu)"
 
 
 def main(argv=None) -> int:
@@ -94,6 +128,7 @@ def main(argv=None) -> int:
     hard = commands.unhearable(cat, lexicon)
     if hard:
         print("Noms inaudibles :", ", ".join(f"{n} ({' '.join(m)})" for n, m in hard))
+    print(f"{'0. comme Mentor :':<28} {as_mentor(phrases, pcm, cat)}")
     model = vosk.Vosk().model(vosk.model_path())
     run(model, phrases, pcm, "1. vos appareils :")
     run(model, ["mentor", "allume", "éteins", "le", "la", "les", "lumières", "toutes"], pcm, "2. grammaire minimale :")

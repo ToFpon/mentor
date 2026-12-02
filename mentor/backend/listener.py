@@ -1,11 +1,18 @@
-"""Écoute (sans GTK) : le son du micro (`audio.Microphone`, morceaux de PCM 16 kHz) part dans une file ; un fil le
-donne à Vosk, qui découpe les énoncés tout seul (silence).
+"""Écoute (sans GTK), en DEUX écouteurs Vosk comme les assistants vocaux :
 
-Un énoncé contient « mentor » (confiance ≥ seuil) :
-- suivi d'autre chose → « command » avec ce qui suit (« mentor allume le chevet ») ;
-- seul → « wake » : Mentor attend la commande pendant `follow_s` secondes (« Mentor… » — bip — « allume… »).
-Sans « mentor », rien (la télé, une conversation). Événements envoyés par `on_event(kind, data)` DEPUIS CE FIL :
-l'application les repasse dans la boucle GLib.
+1. l'écouteur du mot d'activation, qui ne connaît QUE « mentor » (grammaire ["mentor", "[unk]"]), écoute tout ;
+2. l'écouteur des commandes, avec la grammaire tirée des appareils d'Euryclée, n'entend que le son qui SUIT
+   « mentor ».
+
+Vu chez Tof (`python3 -m mentor.probe`) : avec une seule grammaire, « mentor » était pris pour « l'inter » (un mot
+de ses noms d'appareils) et rien ne se passait ; seul avec « [unk] », il est reconnu. Le son de la phrase en cours est
+gardé : quand l'écouteur 1 termine une phrase contenant « mentor » (confiance ≥ seuil), le son qui suit la FIN du
+mot (temps donnés par Vosk) est rejoué à l'écouteur 2 (plus vite que le temps réel) :
+- il y avait une commande (« Mentor, éteins toutes les lumières ») → « command » ;
+- « Mentor » seul → « wake » : l'écouteur 2 écoute en direct pendant `follow_s` secondes (« Mentor… » — son —
+  « allume… »), sa première phrase non vide → « command ».
+Sans « mentor », rien (la télé, une conversation). Chaque phrase → « heard » (texte, confiance de « mentor »).
+Événements envoyés par `on_event(kind, data)` DEPUIS CE FIL : l'application les repasse dans la boucle GLib.
 """
 
 from __future__ import annotations
@@ -15,19 +22,19 @@ import os
 import queue
 import sys
 import threading
-import traceback
 import time
+import traceback
 from typing import Callable, Optional
 
 from . import commands
-from .vosk import Vosk, VoskError
+from .vosk import RATE, Vosk, VoskError
 
 CHUNK_S = 0.1
 DEBUG = bool(os.environ.get("MENTOR_DEBUG"))
-
-
 MAX_GAIN = 20.0
 TARGET_PEAK = 0.4
+BYTES_S = RATE * 2
+KEEP_S = 15                              # son gardé de la phrase en cours
 
 
 def save_wav(path: str, pcm: bytes):
@@ -36,7 +43,7 @@ def save_wav(path: str, pcm: bytes):
     with wave.open(path, "wb") as w:
         w.setnchannels(1)
         w.setsampwidth(2)
-        w.setframerate(16000)
+        w.setframerate(RATE)
         w.writeframes(pcm)
 
 
@@ -50,9 +57,13 @@ def debug(*parts):
         print("[mentor]", *parts, file=sys.stderr, flush=True)
 
 
+def _words_text(words) -> str:
+    return " ".join(f"{w}({c:.2f})" for w, c, *_t in words)
+
+
 class Listener:
     def __init__(self, model_path: str, on_event: Callable[[str, object], None], lib_path: Optional[str] = None,
-                 threshold: float = 0.6, follow_s: float = 6.0):
+                 threshold: float = 0.3, follow_s: float = 6.0):
         self.model_path, self.lib_path = model_path, lib_path
         self.on_event = on_event
         self.threshold = threshold
@@ -67,8 +78,20 @@ class Listener:
         self.ready = False
         self._peaks: list = []                  # crêtes des derniers morceaux (gain automatique)
         self.gain = 1.0
-        self._utt_peak = 0.0                    # diagnostic : crête et son de la phrase en cours
-        self._utt_pcm = bytearray()
+        self._utt_peak = 0.0
+        self._utt = bytearray()                 # diagnostic : son de la phrase en cours
+        self._t = 0.0                           # secondes de son reçues (horloge commune)
+        self._wake_t0 = 0.0                     # horloge à la création de chaque écouteur
+        self._cmd_t0 = 0.0
+        self._results: list = []                # dernières phrases de l'écouteur 2 : [(mot, conf, début, fin)]
+        self._cmd_count = 0                     # phrases rendues par l'écouteur 2
+        self._wake_count = 0
+        self._wake_end: Optional[float] = None  # fin du dernier « mentor » sûr, en attente de l'écouteur 2
+        self._wake_conf = 0.0
+        self._deadline = 0.0
+        self._awake_from = 0.0
+        self._cmd = None
+        self._wake = None
 
     # --- depuis les autres fils
     def start(self):
@@ -89,36 +112,44 @@ class Listener:
             pass
 
     def set_grammar(self, phrases):
-        """Nouvelle grammaire (appareils changés, `commands.grammar`) : appliquée par le fil à son prochain
-        morceau."""
-        self._words = sorted(set(phrases) | {commands.WAKE})
+        """Grammaire des commandes (appareils changés, `commands.grammar`) : appliquée par le fil à son prochain
+        morceau. « mentor » n'y est pas : c'est l'affaire de l'écouteur 1."""
+        self._words = sorted(set(phrases) - {commands.WAKE})
 
     @property
     def awake(self) -> bool:
         return time.monotonic() < self._awake_until
 
+    def flush(self, timeout: float = 10.0):
+        """Tests : attendre que tout le son reçu soit traité."""
+        end = time.monotonic() + timeout
+        while (not self._q.empty() or self._busy) and time.monotonic() < end:
+            time.sleep(0.05)
+
     # --- fil d'écoute
     def _run(self):
         try:
             model = Vosk(self.lib_path).model(self.model_path)
+            self._wake = model.recognizer([commands.WAKE])
         except VoskError as e:
             self.on_event("error", str(e))
             return
-        rec = None
         current = None
         self.ready = True
         self.on_event("ready", None)
         try:
             while not self._stop.is_set():
                 if self._words is not None and self._words != current:
-                    if rec is not None:
-                        rec.free()
+                    if self._cmd is not None:
+                        self._cmd.free()
                     current = self._words
                     try:
-                        rec = model.recognizer(current)
-                        debug(f"grammaire : {len(current)} morceaux")
+                        self._cmd = model.recognizer(current)
+                        self._cmd_t0 = self._t
+                        self._results.clear()
+                        debug(f"grammaire des commandes : {len(current)} morceaux")
                     except VoskError as e:
-                        rec = None
+                        self._cmd = None
                         self.on_event("error", f"grammaire refusée par Vosk : {e}")
                 try:
                     pcm = self._q.get(timeout=0.2)
@@ -126,27 +157,104 @@ class Listener:
                 except queue.Empty:
                     pcm = None
                 if self._awake_until and time.monotonic() > self._awake_until:
-                    self._awake_until = 0.0
-                    self.on_event("sleep", None)
-                if pcm is None or rec is None:
+                    self._sleep()
+                if pcm is None or self._cmd is None:
+                    if self._wake_end is not None and self._cmd is not None:
+                        self._resolve(self._t)           # délai de l'écouteur 2 dépassé
                     self._busy = False
                     continue
                 try:
-                    pcm = self._amplify(pcm)
-                    if rec.accept(pcm):
-                        self._utterance(*rec.result())
+                    self._chunk(self._amplify(pcm))
                 except Exception:                    # noqa: BLE001 — jamais un fil d'écoute mort en silence
                     debug(traceback.format_exc())
                     self.on_event("error", traceback.format_exc(limit=1).strip().splitlines()[-1])
                 self._busy = not self._q.empty()
-            if rec is not None:
-                rec.free()
+            if self._cmd is not None:
+                self._cmd.free()
+            self._wake.free()
         finally:
             model.free()
 
+    def _chunk(self, pcm: bytes):
+        """Les DEUX écouteurs entendent tout, en continu (l'écouteur des commandes reste adapté à la voix : rejouer
+        un bout de son à un écouteur remis à zéro donnait « allume le chambre » pour « chevet ») ; leurs mots sont
+        datés sur la même horloge (`_t`, secondes de son reçues), décalée de leur création."""
+        now = self._t
+        self._t += len(pcm) / BYTES_S
+        if DEBUG:
+            self._utt += pcm
+            del self._utt[:-KEEP_S * BYTES_S]
+        if self._wake.accept(pcm):
+            self._wake_result(*self._wake.result())
+        if self._cmd.accept(pcm):
+            text, words = self._cmd.result()
+            self._results.append([(w, c, s + self._cmd_t0, e + self._cmd_t0) for w, c, s, e in words])
+            del self._results[:-10]
+            self._cmd_count += 1
+        self._resolve(now)
+
+    def _wake_result(self, text: str, words: list):
+        hits = [(c, e + self._wake_t0) for w, c, _s, e in words if w == commands.WAKE]
+        conf = max((c for c, _e in hits), default=0.0)
+        if DEBUG:
+            debug("mot d'activation :", _words_text(words) or "—",
+                  f"| crête du micro {self._utt_peak:.4f}, gain ×{self.gain:.1f}")
+            if self._utt:
+                save_wav(debug_wav(), bytes(self._utt))
+            self._utt = bytearray()
+        self._utt_peak = 0.0
+        good = [e for c, e in hits if c >= self.threshold]
+        if not good:
+            if hits:
+                self.on_event("heard", (text, conf))     # « mentor » pas assez sûr : montré, ignoré
+            return
+        self._wake_end = good[-1]                        # la commande = les mots de l'écouteur 2 APRÈS ce temps
+        self._wake_count = self._cmd_count
+        self._wake_conf = conf
+        self._deadline = time.monotonic() + 1.5          # l'écouteur 2 finit sa phrase un peu après, parfois
+        self._awake_until = 0.0
+
+    def _resolve(self, now: float):
+        """Mots de l'écouteur 2 dits après « mentor » : une commande, ou rien encore (« Mentor » seul → attente)."""
+        if self._wake_end is None:
+            if self.awake:
+                for words in self._results:
+                    tokens = [w for w, c, s, e in words if s >= self._awake_from and w not in ("[unk]", commands.WAKE)]
+                    if tokens:
+                        debug("commande :", " ".join(tokens))
+                        self._results.clear()
+                        self._awake_until = 0.0
+                        self.on_event("heard", (" ".join(tokens), None))
+                        self.on_event("command", " ".join(tokens))
+                        return
+            return
+        after = [(w, c, s, e) for words in self._results for (w, c, s, e) in words if s >= self._wake_end - 0.05]
+        # l'écouteur 2 a fini la phrase de « mentor » : une phrase rendue depuis, ou déjà rendue au-delà de « mentor »
+        finished = self._cmd_count > self._wake_count or any(
+            e >= self._wake_end - 0.3 for words in self._results for (_w, _c, _s, e) in words)
+        if not finished and time.monotonic() < self._deadline:
+            return                                       # l'écouteur 2 n'a pas encore fini sa phrase
+        tokens = [w for w, *_r in after if w not in ("[unk]", commands.WAKE)]
+        debug("commande :", _words_text(after) or "—")
+        self.on_event("heard", (" ".join([commands.WAKE] + tokens), self._wake_conf))
+        wake_end = self._wake_end
+        self._wake_end = None
+        self._results.clear()
+        if tokens:
+            self.on_event("command", " ".join(tokens))
+        else:                                            # « Mentor » seul : la commande arrive ensuite
+            self._awake_from = max(wake_end, now)
+            self._awake_until = time.monotonic() + self.follow_s
+            self.on_event("wake", None)
+
+    def _sleep(self):
+        self._awake_until = 0.0
+        self._results.clear()
+        self.on_event("sleep", None)
+
     def _amplify(self, pcm: bytes) -> bytes:
-        """Gain automatique : un micro trop faible (vu chez Tof : Vosk ne reconnaissait AUCUN mot, « entendu : — »)
-        est remonté jusqu'à ×20, d'après la plus forte crête des 3 dernières secondes."""
+        """Gain automatique : un micro trop faible est remonté jusqu'à ×20, d'après la plus forte crête des 3
+        dernières secondes."""
         a = array.array("h")
         a.frombytes(pcm[: len(pcm) // 2 * 2])
         peak = max((abs(x) for x in a), default=0) / 32768
@@ -159,46 +267,4 @@ class Listener:
             a = array.array("h", (max(-32768, min(32767, int(x * g))) for x in a))
             pcm = a.tobytes()
         self._utt_peak = max(self._utt_peak, peak)
-        if DEBUG:
-            self._utt_pcm += pcm
-            del self._utt_pcm[:-16000 * 2 * 15]       # 15 s au plus
         return pcm
-
-    def flush(self, timeout: float = 10.0):
-        """Tests : attendre que tout le son reçu soit traité."""
-        end = time.monotonic() + timeout
-        while (not self._q.empty() or self._busy) and time.monotonic() < end:
-            time.sleep(0.05)
-
-    def _utterance(self, text: str, words: list):
-        tokens = [w for w in text.split() if w]
-        if DEBUG:
-            debug("entendu :", " ".join(f"{w}({c:.2f})" for w, c in words) or text or "—",
-                  f"| crête du micro {self._utt_peak:.4f}, gain ×{self.gain:.1f}, "
-                  f"{len(self._utt_pcm) / 32000:.1f} s → {debug_wav()}")
-            if self._utt_pcm:
-                save_wav(debug_wav(), bytes(self._utt_pcm))
-            self._utt_pcm = bytearray()
-        self._utt_peak = 0.0
-        if not tokens or tokens == ["[unk]"]:
-            return
-        conf = max((c for w, c in words if w == commands.WAKE), default=0.0)
-        self.on_event("heard", (text, conf if commands.WAKE in tokens else None))
-        if commands.WAKE in tokens and conf >= self.threshold:
-            last = len(tokens) - 1 - tokens[::-1].index(commands.WAKE)
-            rest = [w for w in tokens[last + 1:] if w != "[unk]"]
-            if rest:
-                self._awake_until = 0.0
-                self.on_event("command", " ".join(rest))
-            else:
-                self._awake_until = time.monotonic() + self.follow_s
-                self.on_event("wake", None)
-            return
-        if self.awake:
-            rest = [w for w in tokens if w not in ("[unk]", commands.WAKE)]
-            if rest:
-                self._awake_until = 0.0
-                self.on_event("command", " ".join(rest))
-            return
-        if commands.WAKE in tokens:
-            self.on_event("doubt", conf)                 # « mentor » peu sûr (télé, autre mot) : ignoré

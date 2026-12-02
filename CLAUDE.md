@@ -46,17 +46,18 @@ directement. Nom : Mentor, dont Athéna prend les traits pour guider Télémaque
   la partie lettres d'un code (« sm », « ch ») reste signalée. Le nombre d'une luminosité est cherché HORS des mots
   du nom (« allume la lampe deux » ≠ 2 %) ; « un » / « une » ne sont plus des mots de liaison (« Lampe 1 »).
   Journal de Kaldi au niveau -2 (erreurs) : à -1, un avertissement par morceau de grammaire contenant un mot inconnu.
-- `backend/listener.py` : file de son → fil → Vosk (fin d'énoncé = silence). « mentor » (confiance ≥ seuil :
-  strict 0,55 / normal 0,3 / souple 0,15 — vu chez Tof : à 0,6, sa vraie voix n'était JAMAIS prise, « rien ne se
-  passe » ; « Menthe or » d'espeak : mentor à 0,34 ; la grammaire fermée filtre déjà la télé) suivi d'autre chose → « command » ; seul → « wake » et attente `follow_s` ;
-  sans « mentor » : rien. Chaque phrase → « heard » (texte, confiance de « mentor ») : ligne « Entendu : … » sous
-  l'état de la fenêtre (avec « « Mentor » pas assez sûr (34 %) »). `MENTOR_DEBUG=1` : chaque phrase et la confiance
-  de chaque mot sur la sortie d'erreur, avec la crête du micro, le gain et la dernière phrase enregistrée dans
-  ~/.cache/mentor/derniere-phrase.wav (vu chez Tof : « entendu : — » à chaque phrase = Vosk ne reconnaît AUCUN mot,
-  son inutilisable ; Vosk tient pourtant une voix à 0,017 de crête). Gain automatique (`_amplify`, ×20 au plus,
-  d'après la plus forte crête des 3 dernières secondes) ; une exception dans le fil devient un « error » (plus de fil mort en silence).
-  Événements DEPUIS LE FIL (l'appli repasse par idle_add). `flush` (tests) attend la fin du
-  traitement (`_busy`) : sinon un énoncé arrivait au moment du suivant.
+- `backend/listener.py` : DEUX écouteurs Vosk qui entendent TOUT, en continu, sur une horloge commune (secondes de
+  son reçues, décalée de la création de chacun) : (1) « mentor » seul (grammaire ["mentor", "[unk]"]), (2) les
+  commandes (grammaire des appareils, sans « mentor »). Vu chez Tof (`mentor.probe`) : avec UNE grammaire, « mentor »
+  était pris pour « l'inter » (un mot de ses appareils), rien ne se passait ; seul, il est reconnu (0,63). Essai
+  intermédiaire écarté : rejouer le son qui suit « mentor » à un écouteur remis à zéro (« allume le chambre » pour
+  « chevet » : pas adapté à la voix). Phrase de (1) avec « mentor » (confiance ≥ seuil : strict 0,55 / normal 0,3 /
+  souple 0,15) → la commande = les mots de (2) qui commencent APRÈS la fin de « mentor » (on attend que (2) ait rendu
+  sa phrase : `_cmd_count`, 1,5 s au plus) ; aucun → « wake », (2) écoute `follow_s` secondes, sa première phrase
+  non vide = la commande. Sans « mentor » : rien. « heard » (texte, confiance) → ligne « Entendu : … » de la fenêtre.
+  `MENTOR_DEBUG=1` : chaque phrase de (1) et (2) avec la confiance de chaque mot, crête du micro, gain, dernière
+  phrase dans ~/.cache/mentor/derniere-phrase.wav. Gain automatique (`_amplify`, ×20 au plus). Une exception dans le
+  fil devient un « error ». `flush` (tests) attend la fin du traitement.
 - `backend/audio.py` : GStreamer `pulsesrc client-name=Mentor ! … S16LE mono 16 kHz ! appsink`, morceaux de 0,1 s,
   niveau ; `MENTOR_AUDIO_FILE` = un fichier à la place du micro (tests, captures ; silence ajouté à la fin).
   `sources()` : micros (GstDeviceMonitor).
@@ -73,8 +74,8 @@ directement. Nom : Mentor, dont Athéna prend les traits pour guider Télémaque
   `tray.py` de Sirène + `app.tray_icon()` (micro barré si coupé / indisponible).
 - `probe.py` (`python3 -m mentor.probe [FICHIER.wav]`, comme sirene.probe) : rejoue la dernière phrase enregistrée
   (MENTOR_DEBUG) à Vosk avec la grammaire des appareils d'Euryclée, une grammaire minimale et sans grammaire ;
-  grammaire écrite dans ~/.cache/mentor/grammaire.txt. Vu chez Tof : son enregistré correct, « entendu : — » avec sa
-  grammaire (cause à trouver avec cet outil). Phrases vides / espaces en trop retirées de la grammaire.
+  grammaire écrite dans ~/.cache/mentor/grammaire.txt. Ligne « 0. comme Mentor » : la phrase rejouée aux deux
+  écouteurs, comme en vrai. C'est lui qui a montré le « l'inter » chez Tof. Phrases vides / espaces en trop retirées de la grammaire.
 - `ui/window.py` : page d'installation (journal, progression) ; page principale : icône, état, niveau du micro,
   essai au clavier, dernières commandes, exemples tirés des appareils (`examples`), noms inaudibles ; bandeau
   « Euryclée n'est pas lancée ». `ui/preferences.py` : Général (style, langue, démarrage), Écoute (micro, mot
