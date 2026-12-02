@@ -62,7 +62,9 @@ directement. Nom : Mentor, dont Athéna prend les traits pour guider Télémaque
   non vide = la commande. Commande incomplète (`commands.incomplete` : « allume le », pause, « … chevet », vu chez
   Tof) : l'application garde le début (`_prefix`, `follow_s`) et `keep_awake` laisse l'écoute ouverte pour la suite. Sans « mentor » : rien. « heard » (texte, confiance) → ligne « Entendu : … » de la fenêtre.
   `MENTOR_DEBUG=1` : chaque phrase de (1) et (2) avec la confiance de chaque mot, crête du micro, gain, dernière
-  phrase dans ~/.cache/mentor/derniere-phrase.wav. Gain automatique (`_amplify`, ×20 au plus). Une exception dans le
+  phrase dans ~/.cache/mentor/derniere-phrase.wav. Gain automatique COUPÉ par défaut (`MENTOR_GAIN=1`) : il
+  amplifiait le souffle ×20 entre deux phrases, et chez Tof (crête 0,15) Vosk ne reconnaissait plus rien — reproduit
+  avec espeak + souffle ; réactivé, il n'amplifie qu'une voix (crête ≥ 0,02). Une exception dans le
   fil devient un « error ». `flush` (tests) attend la fin du traitement.
 - `backend/audio.py` : GStreamer `pulsesrc client-name=Mentor ! … S16LE mono 16 kHz ! appsink`, morceaux de 0,1 s,
   niveau ; `MENTOR_AUDIO_FILE` = un fichier à la place du micro (tests, captures ; silence ajouté à la fin).

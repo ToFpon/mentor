@@ -32,6 +32,12 @@ from .vosk import RATE, Vosk, VoskError
 CHUNK_S = 0.1
 DEBUG = bool(os.environ.get("MENTOR_DEBUG"))
 MAX_GAIN = 20.0
+VOICE_PEAK = 0.02                        # en dessous : souffle, jamais amplifié
+# Gain automatique COUPÉ par défaut : ajouté quand on croyait à un micro trop faible (la vraie cause était la
+# confusion « mentor » / « l'inter »), il amplifiait le souffle ×20 entre deux phrases et, chez Tof (crête 0,15),
+# Vosk ne reconnaissait plus rien (« mot d'activation : — ») — reproduit avec une voix d'espeak + souffle. Vosk tient
+# seul une voix à 0,017 de crête. MENTOR_GAIN=1 le réactive (voix seulement, jamais le souffle).
+NO_GAIN = not os.environ.get("MENTOR_GAIN")
 TARGET_PEAK = 0.4
 BYTES_S = RATE * 2
 KEEP_S = 15                              # son gardé de la phrase en cours
@@ -262,15 +268,17 @@ class Listener:
         self.on_event("sleep", None)
 
     def _amplify(self, pcm: bytes) -> bytes:
-        """Gain automatique : un micro trop faible est remonté jusqu'à ×20, d'après la plus forte crête des 3
-        dernières secondes."""
+        """Gain automatique (MENTOR_GAIN=1 seulement) : une voix trop faible remontée jusqu'à ×20, d'après la plus forte
+        crête des 3 dernières secondes ; crête toujours mesurée (diagnostic)."""
         a = array.array("h")
         a.frombytes(pcm[: len(pcm) // 2 * 2])
         peak = max((abs(x) for x in a), default=0) / 32768
         self._peaks.append(peak)
         del self._peaks[:-30]
         loud = max(self._peaks)
-        self.gain = 1.0 if loud < 0.0005 else max(1.0, min(MAX_GAIN, TARGET_PEAK / loud))
+        # seulement une vraie voix : amplifier le souffle entre deux phrases (×20) le rendait aussi fort qu'une voix,
+        # Vosk ne distinguait plus rien (vu chez Tof : « mot d'activation : — » sur une phrase pourtant complète)
+        self.gain = 1.0 if NO_GAIN or loud < VOICE_PEAK else max(1.0, min(MAX_GAIN, TARGET_PEAK / loud))
         if self.gain > 1.05:
             g = self.gain
             a = array.array("h", (max(-32768, min(32767, int(x * g))) for x in a))
