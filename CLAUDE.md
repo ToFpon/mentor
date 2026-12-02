@@ -1,0 +1,106 @@
+# Mentor — notes de travail
+
+Assistant vocal HORS LIGNE pour piloter la maison, en GTK4 / libadwaita, en Python, dans la famille d'Odysseus,
+Ithaca, Nausicaa, Calypso, Télémaque, Sirène, Argos, Éos, Phémios et Euryclée (même ossature, reprise d'Euryclée et
+de Sirène). Idée de Tof (« par curiosité »). Appli À PART : elle commande les appareils PAR Euryclée (D-Bus), jamais
+directement. Nom : Mentor, dont Athéna prend les traits pour guider Télémaque ; icône = sa chouette, tons olive.
+
+## Règles
+
+- Répondre à Tof en français, tutoiement, avis francs. Messages de commit en français.
+- Dossiers des dépôts chez Tof (la casse compte) : ~/argos, ~/Calypso, ~/Ithaca, ~/Nausicaa, ~/Odysseus, ~/Sirene,
+  ~/Telemaque, ~/Eos, ~/Phemios, ~/tuya-dash, ~/mentor (cloné par `git clone https://github.com/ToFpon/mentor
+  ~/mentor`). Toujours donner les commandes complètes, `git pull` compris.
+- Cible : Zorin OS 18.1 (Ubuntu 24.04, GNOME 46, X11, GTK 4.14, libadwaita 1.5, GStreamer 1.24, Python 3.12). Pas
+  d'API plus récente (pas d'Adw.Dialog, Adw.AlertDialog, Adw.Spinner…).
+- Paquets apt, avec UNE entorse (comme yt-dlp dans Phémios) : Vosk (bibliothèque officielle 0.3.45) et le petit
+  modèle français (vosk-model-small-fr-0.22) téléchargés par Mentor dans ~/.local/share/mentor, empreintes SHA-256
+  FIGÉES dans `backend/vosk.py`. Choix fait avec Tof : Vosk plutôt que Whisper (écoute continue, grammaire fermée,
+  peu de calcul, pas de transcription inventée sur le silence, rien à compiler).
+- Travail directement sur main. Publier seulement sur « on publie ».
+- Le `python3` du bac à sable n'a pas `gi` : utiliser `python3.12`.
+- Tout texte visible passe par `tr()` / `ntr()`. Après modification : `python3.12 tools/update-pot.py`, compléter
+  `data/locale/en.po` et `de.po`, puis `msgfmt -c --statistics` et `msgcmp`. Les EXEMPLES de phrases à dire
+  (« Mentor, allume … ») restent en français dans toutes les langues : les commandes sont en français.
+- Dialogues : de vraies fenêtres. Thème du système : `data/base.css` ne fait que de la mise en page.
+- Fonctionnalités dans `mentor/features.py` (sounds, notify, tray), consultées au moment de l'usage.
+- Toute fonction passée à `idle_add` / `timeout_add` renvoie False (sauf répétition voulue).
+
+## Architecture
+
+- `backend/vosk.py` : Vosk par ctypes (pas le module Python `vosk`, qui tire requests, tqdm…), `Model`,
+  `Recognizer` TOUJOURS avec une grammaire (JSON en `ensure_ascii=False` : « \\u00e9teins » est ignoré par Vosk),
+  mots avec confiance. `model_words` : vocabulaire du modèle lu dans la table des symboles de graph/Gr.fst (format
+  binaire d'OpenFst, sans OpenFst ; 135 774 mots, 0,2 s) → noms inaudibles.
+- `backend/commands.py` (pur, `test_commands`) : `Catalog.from_describe` (Describe d'Euryclée : appareils des
+  onglets lights / switches / plugs et leurs touches, aspirateurs et pièces, scènes), `grammar` = MORCEAUX de phrases
+  que Vosk enchaîne (« mentor » + « mets le salon » + « à cinquante pour cent ») — MESURÉ avec espeak-ng : mots en
+  vrac = erreurs sur les nombres et les pièces (« allume les mets »), morceaux = 10 / 10 ; articles le / la / l'
+  (élision = UN mot dans le modèle : « l'aspirateur », `base`), « les » seulement pour un nom au pluriel, nombres de 5
+  en 5 seulement (`GRAMMAR_NUMBERS`). `parse` : aspirateur (mot, nom, ou verbe à lui) → pièces / pause / base / où ;
+  « scène X » ; appareil (tous les mots importants, sinon une partie sans ambiguïté, une touche nommée l'emporte) +
+  dernier verbe dit / nombre (luminosité) ; onglet (« éteins tout » = LUMIÈRES seulement : la prise du portable de
+  Tof gère sa charge) ; « lance X » = scène. `NotUnderstood(code)` → message en clair (`app.reason_text`).
+  `unhearable` : noms dont un mot manque au modèle (« Xiaomi X20+ » : « x20 »).
+- `backend/listener.py` : file de son → fil → Vosk (fin d'énoncé = silence). « mentor » (confiance ≥ seuil :
+  strict 0,8 / normal 0,6 / souple 0,45) suivi d'autre chose → « command » ; seul → « wake » et attente `follow_s` ;
+  sans « mentor » : rien. Événements DEPUIS LE FIL (l'appli repasse par idle_add). `flush` (tests) attend la fin du
+  traitement (`_busy`) : sinon un énoncé arrivait au moment du suivant.
+- `backend/audio.py` : GStreamer `pulsesrc client-name=Mentor ! … S16LE mono 16 kHz ! appsink`, morceaux de 0,1 s,
+  niveau ; `MENTOR_AUDIO_FILE` = un fichier à la place du micro (tests, captures ; silence ajouté à la fin).
+  `sources()` : micros (GstDeviceMonitor).
+- `backend/installer.py` : téléchargement (User-Agent, progression), SHA-256 vérifiée, décompression (chemins
+  piégés refusés), mise en place d'un coup ; `MENTOR_DOWNLOAD_BASE` (tests).
+- `backend/euryclee.py` : client de `io.github.euryclee.Control` (voir euryclee/control.py), présence suivie
+  (bus_watch_name), lancement `euryclee --background` (`MENTOR_EURYCLEE_CMD` pour les tests, pid gardé).
+- `app.py` : moteur (lexique lu dans un fil, Listener, micro démarré à « ready » ; micro absent / PipeWire pas encore
+  là à l'ouverture de session → nouvel essai toutes les 5 s), Describe relu à la présence d'Euryclée, à chaque
+  « wake » et toutes les 5 min (grammaire refaite si elle change) ; commande sans Euryclée → lancée, commande gardée
+  15 s puis comprise de nouveau avec les appareils connus ; historique (30), sons (thème freedesktop), notification
+  éphémère si la fenêtre n'est pas active ; arrière-plan comme Sirène (icône, fermer = cacher, `--background`,
+  lancement à l'ouverture de session coché d'office au premier lancement INSTALLÉ). Icône de la barre :
+  `tray.py` de Sirène + `app.tray_icon()` (micro barré si coupé / indisponible).
+- `ui/window.py` : page d'installation (journal, progression) ; page principale : icône, état, niveau du micro,
+  essai au clavier, dernières commandes, exemples tirés des appareils (`examples`), noms inaudibles ; bandeau
+  « Euryclée n'est pas lancée ». `ui/preferences.py` : Général (style, langue, démarrage), Écoute (micro, mot
+  d'activation, attente), Fonctionnalités.
+
+## Tests
+
+```sh
+python3.12 -m unittest discover -s tests                     # commandes, installateur ; vraie voix si Vosk + espeak-ng
+dbus-run-session -- python3.12 -m unittest discover -s tests # + client d'Euryclée (faux Euryclée sur le bus)
+dbus-run-session -- xvfb-run -a python3.12 tests/ui_smoke.py # doit finir par « Aucune erreur. »
+LANGUAGE=en … ; LANGUAGE=de …
+python3 -m pyflakes mentor tests tools
+```
+
+Vraie reconnaissance : Vosk et le modèle dans ~/.local/share/mentor (ou MENTOR_VOSK_LIB / MENTOR_VOSK_MODEL) +
+espeak-ng (apt) ; phrases dites par espeak-ng (voix robotique) : `RealRecognitionTest`, étape `vraie_voix`
+d'ui_smoke (fichier lu comme un micro → Vosk → commande → faux Euryclée). Avec cette voix, « allume la cuisine »
+bascule selon la phrase d'avant (adaptation de Vosk) : le test dit « éteins la cuisine ». Seul l'essai chez Tof, avec
+une vraie voix et un vrai micro, tranche. `tests/fake_euryclee.py` : faux Euryclée (aussi seul, pour les captures).
+
+Captures : `LANGUAGE=en dbus-run-session -- xvfb-run -a -s "-screen 0 1400x1100x24" python3.12 tools/screenshot.py
+SORTIE.png [--dark] [--size=LxH] [--page=install] [--prefs=listening] [--awake]` — site `site/img/` en anglais
+(dark 560x900, awake 560x480, install 560x640, prefs), README `docs/captures/` en français (sombre, clair,
+installation, ecoute).
+
+## Publication (comme Euryclée)
+
+Paquet, commande et module : `mentor` (nom libre dans Ubuntu noble et Debian, vérifié le 02/12/2026 par
+`apt-cache policy mentor`). PPA `ppa:nourpon/mentor` (créé par Tof) : `tools/ppa.sh` chez Tof (noble puis resolute,
+garde-fou « à » en fin de ligne du changelog, puis le site par `tools/site.sh`, dossier Mentor des pages perso Free).
+Nouvelle version : version dans `mentor/__init__.py`, `debian/mentor.1`, `<release>` de la fiche AppStream, entrée de
+`debian/changelog` (« X~noble1 », date RÉELLE — `date -R`), commit « Version X » sur main :
+`.github/workflows/release-deb.yml` publie le .deb. Depends : python3-gi, GTK, libadwaita, gir1.2-gstreamer-1.0,
+gstreamer1.0-plugins-base, gstreamer1.0-pulseaudio ; Recommends : euryclee, gnome-shell-extension-appindicator,
+sound-theme-freedesktop. Site : tons olive (Athéna) ; version dans la pastille et l'accroche ; aucune ligne de plus
+de 512 caractères. Paquet vérifié ici : dpkg-buildpackage, lintian sans remarque, appstreamcli validate.
+
+## Feuille de route
+
+1. FAIT (0.1.0, à essayer chez Tof) : écoute, mot « Mentor », commandes en français vers Euryclée, installation de
+   Vosk, arrière-plan, traductions de l'interface, paquet, site.
+2. Plus tard (idées) : réponse vocale (espeak-ng / Piper), commandes en anglais et en allemand (modèles Vosk
+   small-en / small-de + règles), autres cibles (Ithaca, Nausicaa par MPRIS).

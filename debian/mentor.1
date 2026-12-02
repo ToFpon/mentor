@@ -1,0 +1,28 @@
+.TH MENTOR 1 "December 2026" "Mentor 0.1.0" "User Commands"
+.SH NAME
+mentor \- offline voice assistant for the home (Mentor)
+.SH SYNOPSIS
+.B mentor
+[\fIOPTION\fR]
+.SH DESCRIPTION
+Mentor listens for its name, then for a short command in French, and has it done by Euryclée (the local
+dashboard of Tuya and Smart Life devices) over D-Bus. Speech is recognised on the computer with Vosk and its
+small French model, downloaded once from their official sites (checksum verified). If Mentor is already
+running, a new launch shows its window.
+.SH OPTIONS
+.TP
+.B \-b, \-\-background
+Start without a window, with an icon in the top bar (used when starting at login).
+.TP
+.B \-\-version
+Show the version.
+.SH FILES
+.TP
+.I ~/.local/share/mentor/
+Vosk library and the French model.
+.TP
+.I ~/.config/mentor/settings.json
+Preferences.
+.SH SEE ALSO
+.BR euryclee (1),
+https://github.com/ToFpon/mentor

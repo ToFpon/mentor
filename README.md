@@ -1,2 +1,76 @@
-# mentor
-Mentor
+# Mentor
+
+An offline voice assistant for the home, on GNOME, in GTK4 / libadwaita: say “Mentor”, then a short command, and
+[Euryclée](https://github.com/ToFpon/tuya-dash) does it — lights, plugs, the Xiaomi robot vacuum, scenes. Speech is
+recognised on your computer with [Vosk](https://alphacephei.com/vosk/): nothing is sent to the Internet.
+
+![Mentor](docs/captures/sombre.png)
+
+- **Wake word “Mentor”**, then the command, in one breath or after the chime. Commands are in **French** for now:
+  “Mentor, allume le chevet”, “mets le salon à cinquante pour cent”, “éteins toutes les lumières”, “aspirateur dans
+  la cuisine”, “aspirateur, rentre à la base”, “scène bonne nuit”.
+- **Made from your own devices**: Mentor reads the devices, the vacuum's rooms and the scenes from Euryclée, and only
+  listens for those words — accurate, and deaf to the TV and conversations. Part of a name is enough when it is clear
+  (“le salon” for “Plafonnier salon”). “Éteins tout” means the lights only, never the plugs.
+- **Names it cannot hear** (a word missing from the French model) are listed, to rename them in Euryclée.
+- **Private**: Vosk and its small French model (48 MB) are downloaded once from their official sites, checksums
+  verified, into `~/.local/share/mentor`.
+- **In the background**: an icon in the top bar (microphone off / on, show, quit), started when you log in; closing
+  the window only hides it. Euryclée is started in the background when a command needs it.
+- Recent commands with what was heard and what was done, examples made from your devices, a field to type a command,
+  wake-word strictness, microphone choice, sounds and notifications.
+
+Website: https://tofmicro.pages-perso.free.fr/Mentor/
+
+## Install
+
+Ubuntu 24.04 / 26.04, Zorin OS 18, Linux Mint 22 (Euryclée is needed):
+
+```sh
+sudo add-apt-repository ppa:nourpon/mentor
+sudo apt update && sudo apt install mentor
+```
+
+Other Debian-based distributions (Debian 13…): the .deb of the GitHub Releases, `sudo apt install ./mentor_*_all.deb`.
+
+From the sources: `bin/mentor` (needs python3-gi, GTK 4.14, libadwaita 1.5, GStreamer with pulsesrc).
+
+## License
+
+GPL-3.0-or-later. Vosk (Alpha Cephei): Apache-2.0, downloaded separately.
+
+---
+
+# Mentor (français)
+
+Un assistant vocal hors ligne pour la maison, sous GNOME, en GTK4 / libadwaita : dites « Mentor », puis une courte
+commande, et [Euryclée](https://github.com/ToFpon/tuya-dash) l'exécute — lumières, prises, aspirateur robot Xiaomi,
+scènes. La voix est reconnue sur votre ordinateur avec [Vosk](https://alphacephei.com/vosk/) : rien ne part sur
+Internet.
+
+- **Mot d'activation « Mentor »**, puis la commande, d'une traite ou après le son. En français : « Mentor, allume le
+  chevet », « mets le salon à cinquante pour cent », « éteins toutes les lumières », « aspirateur dans la cuisine »,
+  « aspirateur, rentre à la base », « scène bonne nuit ».
+- **Fait avec vos appareils** : Mentor lit les appareils, les pièces de l'aspirateur et les scènes d'Euryclée, et
+  n'écoute que ces mots-là — précis, et sourd à la télé et aux conversations. Une partie du nom suffit quand elle est
+  claire (« le salon » pour « Plafonnier salon »). « Éteins tout » = les lumières seulement, jamais les prises.
+- **Les noms qu'il ne peut pas entendre** (un mot absent du modèle français) sont listés, pour les renommer dans
+  Euryclée.
+- **Privé** : Vosk et son petit modèle français (48 Mo) sont téléchargés une fois depuis leurs sites officiels,
+  empreintes vérifiées, dans `~/.local/share/mentor`.
+- **En arrière-plan** : une icône dans la barre du haut (couper / rouvrir le micro, afficher, quitter), lancé à
+  l'ouverture de session ; fermer la fenêtre la cache seulement. Euryclée est lancée en arrière-plan quand une
+  commande en a besoin.
+- Dernières commandes avec ce qui a été entendu et fait, exemples faits avec vos appareils, champ pour taper une
+  commande, sévérité du mot d'activation, choix du micro, sons et notifications.
+
+| Clair | Installation | Écoute |
+|---|---|---|
+| ![Clair](docs/captures/clair.png) | ![Installation](docs/captures/installation.png) | ![Écoute](docs/captures/ecoute.png) |
+
+```sh
+sudo add-apt-repository ppa:nourpon/mentor
+sudo apt update && sudo apt install mentor
+```
+
+Licence : GPL-3.0 ou plus récente. Vosk (Alpha Cephei) : Apache-2.0, téléchargé à part.

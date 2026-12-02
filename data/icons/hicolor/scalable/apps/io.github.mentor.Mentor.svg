@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#8a9a3c"/>
+      <stop offset="1" stop-color="#5b6b22"/>
+    </linearGradient>
+    <linearGradient id="body" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f3ecd8"/>
+      <stop offset="1" stop-color="#d9cca8"/>
+    </linearGradient>
+  </defs>
+  <rect x="8" y="12" width="112" height="108" rx="24" fill="#3f4a16"/>
+  <rect x="8" y="8" width="112" height="108" rx="24" fill="url(#bg)"/>
+  <!-- chouette : tête et oreilles -->
+  <path d="M34 34 L44 50 Q64 42 84 50 L94 34 Q98 60 94 78 Q88 104 64 106 Q40 104 34 78 Q30 60 34 34 Z" fill="url(#body)"/>
+  <!-- yeux -->
+  <circle cx="51" cy="66" r="13" fill="#ffffff"/>
+  <circle cx="77" cy="66" r="13" fill="#ffffff"/>
+  <circle cx="51" cy="66" r="13" fill="none" stroke="#b89a52" stroke-width="3"/>
+  <circle cx="77" cy="66" r="13" fill="none" stroke="#b89a52" stroke-width="3"/>
+  <circle cx="52" cy="67" r="6" fill="#2e3410"/>
+  <circle cx="78" cy="67" r="6" fill="#2e3410"/>
+  <circle cx="54" cy="64.5" r="2" fill="#ffffff"/>
+  <circle cx="80" cy="64.5" r="2" fill="#ffffff"/>
+  <!-- bec -->
+  <path d="M59 79 L69 79 L64 89 Z" fill="#e5a50a"/>
+  <!-- ondes de la voix -->
+  <path d="M100 44 Q106 52 100 60" fill="none" stroke="#f3ecd8" stroke-width="3.5" stroke-linecap="round" opacity="0.85"/>
+  <path d="M106 38 Q115 52 106 66" fill="none" stroke="#f3ecd8" stroke-width="3.5" stroke-linecap="round" opacity="0.55"/>
+</svg>

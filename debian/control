@@ -1,0 +1,27 @@
+Source: mentor
+Section: utils
+Priority: optional
+Maintainer: Tof <nourpon@gmail.com>
+Build-Depends: debhelper-compat (= 13), dh-python, python3:any
+Standards-Version: 4.6.2
+Homepage: https://github.com/ToFpon/mentor
+Vcs-Browser: https://github.com/ToFpon/mentor
+Vcs-Git: https://github.com/ToFpon/mentor.git
+Rules-Requires-Root: no
+
+Package: mentor
+Architecture: all
+Depends: ${misc:Depends}, ${python3:Depends}, python3 (>= 3.10), python3-gi,
+ gir1.2-gtk-4.0 (>= 4.14), gir1.2-adw-1 (>= 1.5), gir1.2-glib-2.0, gir1.2-gstreamer-1.0,
+ gstreamer1.0-plugins-base, gstreamer1.0-pulseaudio
+Recommends: euryclee, gnome-shell-extension-appindicator, sound-theme-freedesktop
+Description: offline voice assistant for the home
+ Mentor listens for its name, then for a short command in French ("Mentor,
+ allume le chevet", "Mentor, aspirateur dans la cuisine"), and has it done by
+ Euryclée, the local dashboard of Tuya and Smart Life devices: lights,
+ switches, plugs, Xiaomi robot vacuum, scenes.
+ .
+ Speech is recognised on the computer itself, never sent to the Internet,
+ with Vosk and its small French model, downloaded once by Mentor from their
+ official sites with a verified checksum. Mentor waits in the top bar and can
+ start when you log in.

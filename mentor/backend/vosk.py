@@ -1,0 +1,191 @@
+"""Reconnaissance vocale hors ligne : Vosk (alphacep, Apache-2.0) appelé par ctypes, sans le module Python `vosk`
+(il tire requests, tqdm, srt, websockets… qu'apt n'a pas tous). Pas de Vosk dans apt : Mentor télécharge la
+bibliothèque officielle et le petit modèle français, empreintes SHA-256 FIGÉES ici (`installer.py`), dans
+~/.local/share/mentor — comme yt-dlp dans Phémios.
+
+Toujours avec une GRAMMAIRE (liste fermée de mots, « [unk] » pour le reste) : le petit modèle comprend très mal le
+français libre (« m'entends par une chimère »), très bien une liste de mots (« mentor allume chevet »). Mots passés
+tels quels en UTF-8 (`ensure_ascii=False` : « \\u00e9teins » est ignoré par Vosk).
+"""
+
+from __future__ import annotations
+
+import ctypes
+import json
+import os
+import platform
+import struct
+from typing import Optional
+
+from gi.repository import GLib
+
+VOSK_VERSION = "0.3.45"
+# fichier de la publication officielle (github.com/alphacep/vosk-api/releases) → empreinte SHA-256
+LIBS = {
+    "x86_64": ("vosk-linux-x86_64-0.3.45.zip", "bbdc8ed85c43979f6443142889770ea95cbfbc56cffb5c5dcd73afa875c5fbb2"),
+    "aarch64": ("vosk-linux-aarch64-0.3.45.zip", "45e95d37755deb07568e79497d7feba8c03aee5a9e071df29961aa023fd94541"),
+}
+LIB_URL = "https://github.com/alphacep/vosk-api/releases/download/v0.3.45/"
+MODELS = {   # langue → (nom, empreinte du zip, taille en Mo)
+    "fr": ("vosk-model-small-fr-0.22", "cabf6180e177eb9b3a9a9d43a437bd5e549f3a7d09525e5d69a3fed787be12ad", 41),
+}
+MODEL_URL = "https://alphacephei.com/vosk/models/"
+RATE = 16000
+
+
+def data_dir() -> str:
+    return os.path.join(GLib.get_user_data_dir(), "mentor")
+
+
+def arch() -> str:
+    m = platform.machine()
+    return {"amd64": "x86_64", "arm64": "aarch64"}.get(m.lower(), m)
+
+
+def lib_path() -> str:
+    return os.environ.get("MENTOR_VOSK_LIB") or os.path.join(data_dir(), "vosk", "libvosk.so")
+
+
+def model_path(lang: str = "fr") -> str:
+    return os.environ.get("MENTOR_VOSK_MODEL") or os.path.join(data_dir(), "models", MODELS[lang][0])
+
+
+def installed(lang: str = "fr") -> bool:
+    return os.path.isfile(lib_path()) and os.path.isfile(os.path.join(model_path(lang), "am", "final.mdl"))
+
+
+def supported() -> bool:
+    return arch() in LIBS
+
+
+# ------------------------------------------------------------------ vocabulaire du modèle
+
+def _read_string(f) -> str:
+    n = struct.unpack("<i", f.read(4))[0]
+    return f.read(n).decode("utf-8", "replace")
+
+
+def model_words(path: str) -> set[str]:
+    """Mots que le modèle connaît : table des symboles de sortie de graph/Gr.fst (format binaire d'OpenFst, lue
+    sans OpenFst). Un mot absent est ignoré par Vosk (« Ignoring word missing in vocabulary ») : un appareil qui
+    porte ce nom ne peut pas être entendu. Ensemble vide si le fichier ne se lit pas (on ne prévient de rien)."""
+    fst = os.path.join(path, "graph", "Gr.fst")
+    try:
+        with open(fst, "rb") as f:
+            if struct.unpack("<i", f.read(4))[0] != 2125659606:
+                return set()
+            _read_string(f)                      # type de FST
+            _read_string(f)                      # type d'arc
+            _version, flags = struct.unpack("<ii", f.read(8))
+            f.read(8 + 8 + 8 + 8)                # propriétés, état de départ, nombres d'états et d'arcs
+            out: set[str] = set()
+            for bit in (1, 2):                   # 1 : symboles d'entrée, 2 : de sortie (les mots)
+                if not flags & bit:
+                    continue
+                if struct.unpack("<i", f.read(4))[0] != 2125658996:
+                    return set()
+                _read_string(f)
+                f.read(8)                        # prochaine clé libre
+                size = struct.unpack("<q", f.read(8))[0]
+                words = set()
+                for _ in range(size):
+                    words.add(_read_string(f))
+                    f.read(8)
+                out = words
+            return out
+    except (OSError, struct.error, MemoryError):
+        return set()
+
+
+# ------------------------------------------------------------------ bibliothèque
+
+class VoskError(Exception):
+    pass
+
+
+class Vosk:
+    """La bibliothèque chargée une fois ; `Model` (lourd : chargé une fois) et `Recognizer` (un par grammaire)."""
+
+    def __init__(self, path: Optional[str] = None):
+        try:
+            lib = ctypes.CDLL(path or lib_path())
+        except OSError as e:
+            raise VoskError(str(e)) from None
+        lib.vosk_set_log_level.argtypes = [ctypes.c_int]
+        lib.vosk_model_new.restype = ctypes.c_void_p
+        lib.vosk_model_new.argtypes = [ctypes.c_char_p]
+        lib.vosk_model_free.argtypes = [ctypes.c_void_p]
+        lib.vosk_recognizer_new_grm.restype = ctypes.c_void_p
+        lib.vosk_recognizer_new_grm.argtypes = [ctypes.c_void_p, ctypes.c_float, ctypes.c_char_p]
+        lib.vosk_recognizer_set_words.argtypes = [ctypes.c_void_p, ctypes.c_int]
+        lib.vosk_recognizer_accept_waveform.restype = ctypes.c_int
+        lib.vosk_recognizer_accept_waveform.argtypes = [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_int]
+        for name in ("vosk_recognizer_result", "vosk_recognizer_partial_result", "vosk_recognizer_final_result"):
+            getattr(lib, name).restype = ctypes.c_char_p
+            getattr(lib, name).argtypes = [ctypes.c_void_p]
+        lib.vosk_recognizer_reset.argtypes = [ctypes.c_void_p]
+        lib.vosk_recognizer_free.argtypes = [ctypes.c_void_p]
+        lib.vosk_set_log_level(-1)               # pas de journal de Kaldi sur la sortie d'erreur
+        self.lib = lib
+
+    def model(self, path: str) -> "Model":
+        return Model(self, path)
+
+
+class Model:
+    def __init__(self, vosk: Vosk, path: str):
+        self.vosk = vosk
+        self.ptr = vosk.lib.vosk_model_new(path.encode())
+        if not self.ptr:
+            raise VoskError(f"model: {path}")
+
+    def recognizer(self, words: list[str]) -> "Recognizer":
+        return Recognizer(self, words)
+
+    def free(self):
+        if self.ptr:
+            self.vosk.lib.vosk_model_free(self.ptr)
+            self.ptr = None
+
+
+class Recognizer:
+    """Grammaire = morceaux de phrases (« allume le chevet ») que Vosk enchaîne. Résultats : (texte,
+    [(mot, confiance)])."""
+
+    def __init__(self, model: Model, words: list[str]):
+        self.lib = model.vosk.lib
+        grammar = json.dumps(sorted(set(words)) + ["[unk]"], ensure_ascii=False).encode()
+        self.ptr = self.lib.vosk_recognizer_new_grm(model.ptr, float(RATE), grammar)
+        if not self.ptr:
+            raise VoskError("recognizer")
+        self.lib.vosk_recognizer_set_words(self.ptr, 1)
+
+    def accept(self, pcm: bytes) -> bool:
+        """True : fin d'un énoncé (silence), `result()` le donne."""
+        return self.lib.vosk_recognizer_accept_waveform(self.ptr, pcm, len(pcm)) == 1
+
+    @staticmethod
+    def _parse(raw: bytes) -> tuple[str, list]:
+        try:
+            d = json.loads(raw.decode("utf-8", "replace"))
+        except ValueError:
+            return "", []
+        words = [(w.get("word", ""), float(w.get("conf", 0))) for w in d.get("result", [])]
+        return d.get("text", d.get("partial", "")), words
+
+    def result(self) -> tuple[str, list]:
+        return self._parse(self.lib.vosk_recognizer_result(self.ptr))
+
+    def partial(self) -> str:
+        return self._parse(self.lib.vosk_recognizer_partial_result(self.ptr))[0]
+
+    def final(self) -> tuple[str, list]:
+        return self._parse(self.lib.vosk_recognizer_final_result(self.ptr))
+
+    def reset(self):
+        self.lib.vosk_recognizer_reset(self.ptr)
+
+    def free(self):
+        if self.ptr:
+            self.lib.vosk_recognizer_free(self.ptr)
+            self.ptr = None

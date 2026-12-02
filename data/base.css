@@ -1,0 +1,14 @@
+/* Mise en page seulement : les couleurs viennent du thème GTK du système. */
+
+.mentor-mic {
+  color: alpha(currentColor, 0.55);
+  transition: color 200ms ease-out;
+}
+
+.mentor-mic.awake {
+  color: @accent_color;
+}
+
+.mentor-mic.muted {
+  color: alpha(currentColor, 0.3);
+}

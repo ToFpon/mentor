@@ -1,0 +1,16 @@
+[Desktop Entry]
+Name=Mentor
+GenericName=Voice Assistant
+GenericName[fr]=Assistant vocal
+GenericName[de]=Sprachassistent
+Comment=Control your home by voice, offline
+Comment[fr]=Piloter la maison à la voix, sans Internet
+Comment[de]=Das Zuhause per Sprache steuern, offline
+Exec=mentor
+Icon=io.github.mentor.Mentor
+Terminal=false
+Type=Application
+Categories=Utility;GTK;Accessibility;
+Keywords=voice;assistant;speech;home;euryclee;vosk;voix;assistant vocal;maison;Sprache;
+StartupNotify=true
+StartupWMClass=io.github.mentor.Mentor

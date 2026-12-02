@@ -1,0 +1,507 @@
+"""Mentor : une instance, une fenêtre, et surtout l'écoute en arrière-plan.
+
+Chaîne : micro (GStreamer, `backend/audio.py`) → Vosk avec la grammaire tirée des appareils d'Euryclée
+(`backend/listener.py`, `commands.grammar`) → commande comprise (`commands.parse`) → envoyée à Euryclée par D-Bus
+(`backend/euryclee.py`). Euryclée absente : lancée en arrière-plan, la commande attend son arrivée (15 s au plus).
+
+Arrière-plan (fonctionnalité « tray », comme Sirène) : fermer la fenêtre la cache, `--background` démarre sans
+fenêtre (lancement à l'ouverture de session, coché d'office au premier lancement de Mentor INSTALLÉ).
+"""
+
+from __future__ import annotations
+
+import os
+import signal
+import sys
+import threading
+import time
+from dataclasses import dataclass
+
+import gi
+
+gi.require_version("Gtk", "4.0")
+gi.require_version("Adw", "1")
+from gi.repository import Adw, Gdk, Gio, GLib, Gtk  # noqa: E402
+
+from . import APP_ID, APP_NAME, VERSION, features  # noqa: E402
+from .backend import commands, vosk  # noqa: E402
+from .i18n import tr  # noqa: E402
+from .settings import settings  # noqa: E402
+
+DATA_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data")
+THRESHOLDS = {"strict": 0.8, "normal": 0.6, "loose": 0.45}
+DESCRIBE_EVERY_S = 300
+WAIT_EURYCLEE_S = 15
+HISTORY = 30
+MIC_RETRY_S = 5
+
+
+@dataclass
+class Entry:
+    when: float
+    heard: str
+    ok: bool
+    message: str
+
+
+def reason_text(e: commands.NotUnderstood) -> str:
+    return {
+        "empty": tr("Je n'ai entendu que « Mentor »"),
+        "unknown": tr("Je n'ai pas compris"),
+        "ambiguous": tr("Lequel ? {0}").format(e.detail),
+        "missing_verb": tr("Allumer ou éteindre « {0} » ?").format(e.detail),
+        "not_dimmable": tr("« {0} » ne règle pas sa luminosité").format(e.detail),
+        "unknown_scene": tr("Je ne connais pas cette scène"),
+    }.get(e.code, tr("Je n'ai pas compris"))
+
+
+class MentorApp(Adw.Application):
+    TRAY_STATE, TRAY_MUTE, TRAY_SHOW, TRAY_QUIT = 1, 2, 3, 4
+
+    def __init__(self):
+        super().__init__(application_id=APP_ID, flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE)
+        GLib.set_application_name(APP_NAME)
+        self.add_main_option("background", ord("b"), GLib.OptionFlags.NONE, GLib.OptionArg.NONE,
+                             tr("Démarrer sans fenêtre, dans la barre du haut"), None)
+        self.window = None
+        self.tray = None
+        self._held = False
+        self._quitting = False
+        self.state = "install"              # install, loading, listening, error
+        self.error = ""
+        self.listener = None
+        self.mic = None
+        self.lexicon: set = set()
+        self.catalog = commands.Catalog()
+        self.described = False
+        self.history: list[Entry] = []
+        self.level = 0.0
+        self.awake = False
+        self.euryclee = None
+        self._pending = None                # (commande, texte entendu, échéance) en attente d'Euryclée
+        self._notifier = None
+        self.ui_listeners: list = []        # fenêtre : fn(kind)
+
+    # ------------------------------------------------ démarrage
+    def do_startup(self):
+        Adw.Application.do_startup(self)
+        display = Gdk.Display.get_default()
+        if display is not None:
+            css = Gtk.CssProvider()
+            css.load_from_path(os.path.join(DATA_DIR, "base.css"))
+            Gtk.StyleContext.add_provider_for_display(display, css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+            Gtk.IconTheme.get_for_display(display).add_search_path(os.path.join(DATA_DIR, "icons"))
+            Gtk.Window.set_default_icon_name(APP_ID)
+        from .ui.preferences import apply_theme
+        apply_theme()
+        for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
+            GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, sig, lambda: (self._quit(), False)[1])
+        for name, cb, accels in (("preferences", self._prefs, ["<Control>comma"]),
+                                 ("about", self._about, []),
+                                 ("mute", self.toggle_mute, ["<Control>m"]),
+                                 ("quit", self._quit, ["<Control>q"])):
+            a = Gio.SimpleAction.new(name, None)
+            a.connect("activate", lambda _a, _p, cb=cb: cb())
+            self.add_action(a)
+            if accels:
+                self.set_accels_for_action(f"app.{name}", accels)
+        settings.connect(self._on_setting)
+        self._first_run_autostart()
+        self._sync_tray()
+        conn = self.get_dbus_connection()
+        if conn is not None:
+            from .backend.euryclee import Euryclee
+            self.euryclee = Euryclee(conn, self._euryclee_presence)
+        GLib.timeout_add_seconds(DESCRIBE_EVERY_S, lambda: (self.refresh_describe(), True)[1])
+        self.start_engine()
+
+    def _first_run_autostart(self):
+        """Comme Sirène : Mentor est fait pour tourner en fond — coché d'office au premier lancement de Mentor
+        INSTALLÉ, une seule fois (décoché ensuite, il le reste)."""
+        from . import autostart
+        from .ui import notify
+        if settings["autostart_offered"] or not notify.installed():
+            return
+        settings["autostart_offered"] = True
+        if not autostart.enabled():
+            autostart.set_enabled(True)
+            self._autostart_news = True
+
+    def do_command_line(self, cmd):
+        if cmd.get_options_dict().contains("background") and self.window is None and features.enabled("tray"):
+            self._hold()
+        else:
+            self.activate()
+        return 0
+
+    def do_activate(self):
+        self.show_window()
+
+    def show_window(self):
+        if self.window is None:
+            from .ui.window import MainWindow
+            self.window = MainWindow(self)
+            self.window.connect("destroy", lambda *_: setattr(self, "window", None))
+        self.window.present()
+        self._release()
+        if getattr(self, "_autostart_news", False):
+            self._autostart_news = False
+            from .ui.common import toast
+            toast(self.window, tr("Mentor se lancera à l'ouverture de session (Préférences pour changer)"), timeout=8)
+
+    def window_closing(self) -> bool:
+        """True : fenêtre cachée, Mentor continue d'écouter (s'il y a une barre pour son icône)."""
+        from .tray import bar_present
+        if self._quitting or not features.enabled("tray"):
+            return False
+        if not (self.tray is not None and self.tray.registered or bar_present()):
+            return False
+        self.window.set_visible(False)
+        self._hold()
+        return True
+
+    def _hold(self):
+        if not self._held:
+            self.hold()
+            self._held = True
+
+    def _release(self):
+        if self._held:
+            self.release()
+            self._held = False
+
+    def _quit(self):
+        self._quitting = True
+        if self.window is not None:
+            self.window.close()
+        self._release()
+        self.quit()
+
+    def do_shutdown(self):
+        self.stop_engine()
+        if self.tray is not None:
+            self.tray.hide()
+        if self.euryclee is not None:
+            self.euryclee.close()
+        Adw.Application.do_shutdown(self)
+
+    def emit(self, kind: str):
+        for cb in list(self.ui_listeners):
+            cb(kind)
+        if self.tray is not None:
+            self.tray.update()
+
+    # ------------------------------------------------ moteur
+    def start_engine(self):
+        self.stop_engine()
+        if not vosk.installed():
+            self.state = "install"
+            self.emit("state")
+            return
+        self.state = "loading"
+        self.emit("state")
+        path = vosk.model_path()
+
+        def load():
+            words = vosk.model_words(path)
+            GLib.idle_add(lambda: (self._loaded(path, words), False)[1])
+        threading.Thread(target=load, daemon=True).start()
+
+    def _loaded(self, path: str, words: set):
+        from .backend.listener import Listener
+        self.lexicon = words
+        self.listener = Listener(path, self._post, threshold=THRESHOLDS.get(settings["sensitivity"], 0.6),
+                                 follow_s=float(settings["follow_s"]))
+        self.listener.muted = settings["muted"]
+        self._apply_grammar()
+        self.listener.start()
+        self.refresh_describe()
+
+    def _start_mic(self):
+        from .backend.audio import Microphone
+        if self.mic is not None:
+            self.mic.stop()
+        try:
+            self.mic = Microphone(self.listener.feed, self._on_level, settings["microphone"], self._mic_error)
+            ok = self.mic.start()
+        except GLib.Error as e:
+            ok, self.error = False, e.message
+        if not ok:
+            self.mic = None
+            self._mic_error(self.error or tr("Micro introuvable"))
+            return
+        self.error = ""
+
+    def stop_engine(self):
+        if getattr(self, "_retry_id", 0):
+            GLib.source_remove(self._retry_id)
+            self._retry_id = 0
+        if self.mic is not None:
+            self.mic.stop()
+            self.mic = None
+        if self.listener is not None:
+            self.listener.stop()
+            self.listener = None
+
+    def _mic_error(self, message: str):
+        """Micro absent ou PipeWire pas encore là (lancement à l'ouverture de session : Mentor peut démarrer AVANT
+        le serveur de son) : nouvel essai toutes les 5 s."""
+        self.state, self.error = "error", message
+        self.emit("state")
+        if self.mic is not None:
+            self.mic.stop()
+            self.mic = None
+        if not getattr(self, "_retry_id", 0):
+            self._retry_id = GLib.timeout_add_seconds(MIC_RETRY_S, self._retry_mic)
+
+    def _retry_mic(self):
+        self._retry_id = 0
+        if self.listener is not None and self.listener.ready and self.mic is None:
+            self.state = "listening"
+            self._start_mic()
+            if self.mic is not None:
+                self.emit("state")
+        return False
+
+    def _on_level(self, value: float):
+        self.level = value                  # fil de GStreamer : lu par la fenêtre (minuteur)
+
+    def _post(self, kind, data):
+        GLib.idle_add(lambda: (self._listener_event(kind, data), False)[1])
+
+    def _listener_event(self, kind, data):
+        if kind == "ready":
+            self.state = "listening"
+            self.emit("state")
+            self._start_mic()
+        elif kind == "error":
+            self.state, self.error = "error", str(data)
+            self.emit("state")
+        elif kind == "wake":
+            self.awake = True
+            self._sound("wake")
+            self.emit("wake")
+            self.refresh_describe()
+        elif kind == "sleep":
+            self.awake = False
+            self.emit("wake")
+        elif kind == "command":
+            self.run_command(data)
+
+    def _apply_grammar(self):
+        if self.listener is not None:
+            self.listener.set_grammar(commands.grammar(self.catalog))
+
+    def toggle_mute(self):
+        self.set_muted(not settings["muted"])
+
+    def set_muted(self, muted: bool):
+        settings["muted"] = muted
+        if self.listener is not None:
+            self.listener.muted = muted
+        self.level = 0.0
+        self.emit("state")
+
+    # ------------------------------------------------ Euryclée
+    def _euryclee_presence(self, present: bool):
+        self.emit("euryclee")
+        if present:
+            self.refresh_describe()
+
+    def refresh_describe(self):
+        if self.euryclee is None or not self.euryclee.present:
+            return
+
+        def done(data, err):
+            if data is None:
+                return
+            cat = commands.Catalog.from_describe(data, self.lexicon or None)
+            changed = commands.grammar(cat) != commands.grammar(self.catalog)
+            self.catalog, self.described = cat, True
+            if changed:
+                self._apply_grammar()
+            self.emit("catalog")
+            self._flush_pending()
+        self.euryclee.describe(done)
+
+    def launch_euryclee(self) -> bool:
+        return self.euryclee is not None and self.euryclee.launch()
+
+    # ------------------------------------------------ commandes
+    def run_command(self, text: str):
+        """Commande entendue (ou tapée) : comprise d'après les appareils connus, envoyée à Euryclée."""
+        self.awake = False
+        self.emit("wake")
+        try:
+            cmd = commands.parse(text, self.catalog)
+        except commands.NotUnderstood as e:
+            if not self.described and self.euryclee is not None and not self.euryclee.present:
+                self._wait_euryclee(None, text)          # appareils pas encore connus : Euryclée d'abord
+                return
+            self._result(text, False, reason_text(e))
+            return
+        if self.euryclee is None:
+            self._result(text, False, tr("Pas de bus de session"))
+            return
+        if not self.euryclee.present:
+            self._wait_euryclee(cmd, text)
+            return
+        self.euryclee.execute(cmd, lambda ok, msg: self._result(text, ok, self._message(cmd, ok, msg)))
+
+    def _message(self, cmd: commands.Command, ok: bool, msg: str) -> str:
+        if cmd.action == "tab":
+            from .i18n import ntr
+            n = int(msg) if msg.isdigit() else 0
+            if not n:
+                return tr("Aucun appareil à commander")
+            return (ntr("{n} appareil allumé", "{n} appareils allumés", n) if cmd.on
+                    else ntr("{n} appareil éteint", "{n} appareils éteints", n)).format(n=n)
+        return msg
+
+    def _wait_euryclee(self, cmd, text):
+        if not self.launch_euryclee():
+            self._result(text, False, tr("Euryclée n'est pas lancée"))
+            return
+        self._pending = (cmd, text, time.monotonic() + WAIT_EURYCLEE_S)
+        GLib.timeout_add_seconds(WAIT_EURYCLEE_S + 1, self._pending_timeout)
+
+    def _pending_timeout(self):
+        if self._pending is not None and time.monotonic() >= self._pending[2]:
+            _cmd, text, _end = self._pending
+            self._pending = None
+            self._result(text, False, tr("Euryclée ne répond pas"))
+        return False
+
+    def _flush_pending(self):
+        if self._pending is None:
+            return
+        _cmd, text, _end = self._pending
+        self._pending = None
+        self.run_command(text)                           # comprise de nouveau, avec les appareils connus
+
+    def _result(self, heard: str, ok: bool, message: str):
+        self.history.insert(0, Entry(time.time(), heard, ok, message))
+        del self.history[HISTORY:]
+        self._sound("ok" if ok else "fail")
+        if features.enabled("notify") and (self.window is None or not self.window.is_active()):
+            from .ui.notify import Notifier
+            if self._notifier is None:
+                self._notifier = Notifier(self)
+            self._notifier.send("result", f"« {heard} »", message, APP_ID + "-symbolic", transient=True)
+        self.emit("history")
+
+    def _sound(self, kind: str):
+        if features.enabled("sounds"):
+            from .backend import sounds
+            sounds.play(kind)
+
+    # ------------------------------------------------ installation
+    def install(self, log, progress, done):
+        """Dans un fil ; `log` / `progress` / `done(err)` repassés dans la boucle GLib."""
+        from .backend import installer
+        cancel = threading.Event()
+        self._install_cancel = cancel
+
+        def work():
+            err = None
+            try:
+                installer.install("fr", lambda s: GLib.idle_add(lambda: (log(s), False)[1]),
+                                  lambda f: GLib.idle_add(lambda: (progress(f), False)[1]), cancel)
+            except installer.InstallError as e:
+                err = str(e)
+            except Exception as e:                       # noqa: BLE001 — jamais un fil muet
+                err = repr(e)
+            GLib.idle_add(lambda: (done(err), self.start_engine() if err is None else None, False)[2])
+        threading.Thread(target=work, daemon=True).start()
+
+    # ------------------------------------------------ réglages, icône de la barre
+    def _on_setting(self, key, _value):
+        if key == "features":
+            self._sync_tray()
+        elif key == "microphone" and self.listener is not None and self.listener.ready:
+            self._start_mic()
+        elif key in ("sensitivity", "follow_s") and self.listener is not None:
+            self.listener.threshold = THRESHOLDS.get(settings["sensitivity"], 0.6)
+            self.listener.follow_s = float(settings["follow_s"])
+
+    def _sync_tray(self):
+        if features.enabled("tray"):
+            if self.tray is None:
+                from .tray import Tray
+                self.tray = Tray(self)
+            self.tray.show()
+        elif self.tray is not None:
+            self.tray.hide()
+            self.tray = None
+            if self.window is None or not self.window.get_visible():
+                self._release()
+
+    def status_text(self) -> str:
+        if self.state == "install":
+            return tr("Moteur de reconnaissance à installer")
+        if self.state == "loading":
+            return tr("Préparation…")
+        if self.state == "error":
+            return tr("Micro indisponible")
+        if settings["muted"]:
+            return tr("Micro coupé")
+        if self.awake:
+            return tr("J'écoute votre commande…")
+        return tr("À l'écoute de « Mentor »")
+
+    def tray_text(self) -> str:
+        return self.status_text()
+
+    def tray_icon(self) -> str:
+        return "microphone-disabled-symbolic" if settings["muted"] or self.state != "listening" else APP_ID
+
+    def tray_items(self):
+        from .tray import SEPARATOR, item
+        return [(self.TRAY_STATE, item(self.tray_text(), enabled=False)), (10, SEPARATOR),
+                (self.TRAY_MUTE, item(tr("Rouvrir le micro") if settings["muted"] else tr("Couper le micro"))),
+                (self.TRAY_SHOW, item(tr("Afficher Mentor"))), (11, SEPARATOR),
+                (self.TRAY_QUIT, item(tr("Quitter")))]
+
+    def tray_activate(self, i):
+        if i == self.TRAY_MUTE:
+            self.toggle_mute()
+        elif i == self.TRAY_SHOW:
+            self.show_window()
+        elif i == self.TRAY_QUIT:
+            self._quit()
+
+    # ------------------------------------------------ fenêtres
+    def _prefs(self):
+        from .ui.preferences import PreferencesWindow
+        PreferencesWindow(self.window).present()
+
+    def _about(self):
+        about = Adw.AboutWindow(
+            transient_for=self.window, application_name=APP_NAME, application_icon=APP_ID, version=VERSION,
+            developer_name="Tof", license_type=Gtk.License.GPL_3_0,
+            comments=tr("Votre maison à la voix, sans Internet"),
+            website="https://github.com/ToFpon/mentor", issue_url="https://github.com/ToFpon/mentor/issues")
+        about.add_credit_section(tr("Reconnaissance vocale"), [
+            "Vosk (Alpha Cephei, Apache-2.0) https://alphacephei.com/vosk/"])
+        about.add_legal_section("Vosk", "Copyright 2019-2022 Alpha Cephei Inc.", Gtk.License.APACHE_2_0, None)
+        about.add_credit_section(tr("Remerciements"), ["Ponce De Leon https://forum.zorin.com/u/Ponce-De-Leon"])
+        about.present()
+
+
+def _process_name(name: str):
+    """« mentor » dans le Moniteur système, ps, killall (le lanceur est `python3 -c …`). Repris d'Odysseus."""
+    try:
+        import ctypes
+        libc = ctypes.CDLL(None, use_errno=True)
+        libc.prctl(15, ctypes.c_char_p(name.encode()[:15]), 0, 0, 0)     # 15 = PR_SET_NAME
+    except (OSError, AttributeError):
+        pass
+
+
+def main(argv=None) -> int:
+    if "--version" in (argv or sys.argv[1:]):
+        print(f"{APP_NAME} {VERSION}")
+        return 0
+    _process_name("mentor")
+    GLib.set_prgname(APP_ID)
+    return MentorApp().run(argv if argv is not None else sys.argv)

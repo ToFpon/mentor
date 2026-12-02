@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mentor — offline voice assistant for the home</title>
+<meta name="description" content="Mentor listens for its name, then for a short command, and has it done by Euryclée: lights, plugs, a Xiaomi robot vacuum, scenes. Speech recognised on your computer with Vosk, nothing sent to the Internet. GTK4 and libadwaita, a plain Debian package.">
+<link rel="icon" href="img/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0e1108;
+    --surface:#171c0d;
+    --surface-2:#212816;
+    --line:rgba(255,255,255,.08);
+    --line-strong:rgba(255,255,255,.14);
+    --text:#f6f4e8;
+    --text-dim:rgba(246,244,232,.64);
+    --text-faint:rgba(246,244,232,.40);
+    --teal:#a9bb4c;
+    --teal-bright:#dfe9a0;
+    --teal-deep:#5b6b22;
+    --sea:#1a5fb4;
+    --green:#dfe9a0;
+    --display:'Space Grotesk',sans-serif;
+    --body:'Inter',sans-serif;
+    --mono:'JetBrains Mono',monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{font-family:var(--body);background:var(--bg);color:var(--text);line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+  a{color:inherit;text-decoration:none}
+  img{max-width:100%;display:block}
+  ::selection{background:var(--teal);color:#1b2108}
+  .wrap{max-width:1160px;margin:0 auto;padding:0 24px}
+
+  nav{position:fixed;top:0;left:0;right:0;z-index:100;backdrop-filter:blur(14px);background:rgba(14,17,8,.78);border-bottom:1px solid var(--line)}
+  nav .wrap{display:flex;align-items:center;justify-content:space-between;height:64px}
+  .brand{display:flex;align-items:center;gap:11px;font-family:var(--display);font-weight:600;font-size:1.05rem}
+  .brand img{width:30px;height:30px}
+  .nav-links{display:flex;gap:26px;font-size:.92rem}
+  .nav-links a{color:var(--text-dim);transition:color .2s}
+  .nav-links a:hover{color:var(--text)}
+  .get-pill{font-family:var(--mono);font-size:.74rem;color:var(--green);border:1px solid rgba(223,233,160,.35);background:rgba(223,233,160,.08);padding:6px 14px;border-radius:999px;white-space:nowrap}
+  @media (max-width:720px){.nav-links{display:none}}
+
+  header.hero{padding:150px 0 70px;text-align:center;background:
+      radial-gradient(900px 420px at 50% -10%,rgba(169,187,76,.22),transparent 70%),
+      linear-gradient(180deg,#161b0b,var(--bg) 70%)}
+  .eyebrow{display:inline-flex;align-items:center;gap:8px;font-family:var(--mono);font-size:.78rem;color:var(--teal-bright);border:1px solid rgba(223,233,160,.3);background:rgba(169,187,76,.08);padding:6px 14px;border-radius:999px;margin-bottom:28px}
+  .eyebrow .dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green)}
+  h1{font-family:var(--display);font-weight:700;font-size:clamp(2.4rem,6vw,4.4rem);line-height:1.03;letter-spacing:-.03em;margin-bottom:22px}
+  h1 .accent{background:linear-gradient(120deg,var(--teal-bright),var(--teal) 55%,#e5c35a);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .lede{font-size:clamp(1.05rem,2vw,1.24rem);color:var(--text-dim);max-width:700px;margin:0 auto 36px}
+  .cta{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-bottom:56px}
+  .btn{font-weight:600;font-size:.96rem;padding:13px 26px;border-radius:12px;display:inline-flex;align-items:center;gap:9px;border:1px solid transparent;transition:all .2s}
+  .btn-primary{background:linear-gradient(120deg,var(--teal-bright),var(--teal));color:#1b2108;box-shadow:0 10px 30px -10px rgba(169,187,76,.7)}
+  .btn-primary:hover{transform:translateY(-1px)}
+  .btn-ghost{border-color:var(--line-strong)}
+  .btn-ghost:hover{border-color:var(--teal);background:rgba(169,187,76,.1)}
+  .shot{border-radius:14px;overflow:hidden;border:1px solid var(--line-strong);box-shadow:0 40px 90px -30px rgba(0,0,0,.8),0 0 0 1px rgba(169,187,76,.08)}
+  .hero .shot{max-width:980px;margin:0 auto}
+
+  section{padding:90px 0}
+  .kicker{font-family:var(--mono);font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:var(--teal)}
+  h2{font-family:var(--display);font-weight:700;font-size:clamp(1.8rem,4vw,2.6rem);letter-spacing:-.02em;margin:10px 0 14px}
+  .sub{color:var(--text-dim);max-width:640px;margin-bottom:44px}
+  .sub code{font-family:var(--mono);font-size:.86em;color:var(--teal-bright)}
+
+  .row{display:grid;grid-template-columns:1fr 1.25fr;gap:48px;align-items:center;margin-bottom:80px}
+  .row.flip{grid-template-columns:1.25fr 1fr}
+  .row.flip .text{order:2}
+  .row h3{font-family:var(--display);font-size:1.5rem;margin-bottom:12px}
+  .row p{color:var(--text-dim);margin-bottom:14px}
+  .row ul{list-style:none;color:var(--text-dim)}
+  .row li{padding-left:22px;position:relative;margin:6px 0}
+  .row li::before{content:"";position:absolute;left:0;top:.62em;width:8px;height:8px;border-radius:2px;background:var(--teal)}
+  @media (max-width:860px){.row,.row.flip{grid-template-columns:1fr}.row.flip .text{order:0}}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:18px}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:24px}
+  .card h4{font-family:var(--display);font-size:1.08rem;margin-bottom:8px}
+  .card p{color:var(--text-dim);font-size:.93rem}
+  .card .ico{width:38px;height:38px;border-radius:10px;background:rgba(169,187,76,.12);color:var(--teal-bright);display:grid;place-items:center;margin-bottom:14px;font-family:var(--mono);font-weight:600}
+
+  .install{background:linear-gradient(180deg,var(--bg),#161b0b)}
+  .install .head{text-align:center;max-width:680px;margin:0 auto 44px}
+  .install .head .sub{margin:0 auto}
+  .icard{max-width:760px;margin:0 auto;background:#090b05;border:1px solid var(--line-strong);border-radius:16px;overflow:hidden;box-shadow:0 24px 60px -24px rgba(0,0,0,.7)}
+  .icard+.icard{margin-top:22px}
+  .itop{position:relative;display:flex;align-items:center;justify-content:center;padding:11px 12px;border-bottom:1px solid var(--line);background:var(--surface-2);font-weight:600;font-size:.84rem}
+  .copy{position:absolute;top:50%;right:10px;transform:translateY(-50%);font-family:var(--mono);font-size:.72rem;cursor:pointer;color:var(--text-dim);background:var(--surface);border:1px solid var(--line-strong);border-radius:8px;padding:5px 10px}
+  .copy:hover{color:var(--text);border-color:var(--teal)}
+  .cmd{margin:0;padding:18px 22px;font-family:var(--mono);font-size:.86rem;line-height:1.9;color:var(--text);overflow-x:auto;white-space:pre}
+  .cmd .p{color:var(--teal);user-select:none}
+  .cmd .c{color:var(--text-faint)}
+  .ibody{padding:8px 22px;background:var(--surface)}
+  .irow{display:flex;align-items:center;gap:14px;padding:16px 0;border-bottom:1px solid var(--line)}
+  .irow:last-child{border-bottom:0}
+  .irow .ri{font-size:20px;width:28px;text-align:center}
+  .irow .rt{flex:1;min-width:0}
+  .irow .rt b{display:block;font-weight:600}
+  .irow .rt span{font-size:.86rem;color:var(--text-dim)}
+  .irow a{color:var(--teal-bright)}
+  .irow a:hover{text-decoration:underline}
+  .irow .row-cmd{display:block;width:fit-content;max-width:100%;margin-top:6px;font-family:var(--mono);font-size:.8rem;color:var(--teal-bright);background:rgba(169,187,76,.1);padding:3px 8px;border-radius:6px;white-space:nowrap;overflow-x:auto}
+  .badge{font-family:var(--mono);font-size:.7rem;padding:4px 10px;border-radius:999px;white-space:nowrap;color:var(--green);background:rgba(223,233,160,.08);border:1px solid rgba(223,233,160,.3)}
+  .reqs{max-width:760px;margin:30px auto 0;font-size:.9rem;color:var(--text-dim);text-align:center}
+  .reqs code{font-family:var(--mono);color:var(--teal-bright);font-size:.84rem}
+  @media (max-width:560px){.irow{flex-wrap:wrap}.irow .rt{flex:1 1 calc(100% - 42px)}.irow .badge{margin-left:42px}}
+
+  footer{border-top:1px solid var(--line);padding:40px 0;color:var(--text-faint);font-size:.88rem}
+  footer .wrap{display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap}
+  footer a{color:var(--text-dim)}
+  footer a:hover{color:var(--text)}
+</style>
+<style>
+  .say{font-family:var(--mono);font-size:.92rem;color:var(--teal-bright);background:rgba(169,187,76,.1);border:1px solid rgba(169,187,76,.22);border-radius:10px;padding:10px 14px;margin:8px 0}
+  .hero .shot{max-width:560px}
+</style>
+</head>
+<body>
+<nav>
+  <div class="wrap">
+    <a class="brand" href="#"><img src="img/icon.svg" alt="">Mentor</a>
+    <div class="nav-links">
+      <a href="#say">Say it</a>
+      <a href="#private">Private</a>
+      <a href="#euryclee">Euryclée</a>
+      <a href="#install">Install</a>
+      <a href="https://github.com/ToFpon/mentor">GitHub</a>
+    </div>
+    <span class="get-pill">v0.1.0 · GPL-3.0</span>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <span class="eyebrow"><span class="dot"></span>Version 0.1.0 — for Ubuntu 24.04, Zorin OS 18, Debian 13</span>
+    <h1>Your home,<br><span class="accent">at your word.</span></h1>
+    <p class="lede">Say “Mentor”, then what you want: Mentor turns on the lights, sends the robot vacuum to the kitchen or
+      runs a scene, through Euryclée. Your voice is understood on your computer — nothing goes to the Internet.</p>
+    <div class="cta">
+      <a class="btn btn-primary" href="#install">Install Mentor</a>
+      <a class="btn btn-ghost" href="https://github.com/ToFpon/mentor">Source code</a>
+    </div>
+    <div class="shot"><img src="img/dark.png" alt="Mentor listening, with its recent commands"></div>
+  </div>
+</header>
+
+<section id="say">
+  <div class="wrap">
+    <span class="kicker">Say it</span>
+    <h2>Its name, then a short command</h2>
+    <p class="sub">In one breath, or in two: say “Mentor”, wait for the chime, then the command. Commands are in French
+      for now, made from the names of your own devices.</p>
+    <div class="row">
+      <div class="text">
+        <h3>What it understands</h3>
+        <div class="say">Mentor, allume le chevet</div>
+        <div class="say">Mentor, mets le salon à cinquante pour cent</div>
+        <div class="say">Mentor, éteins toutes les lumières</div>
+        <div class="say">Mentor, aspirateur dans la cuisine</div>
+        <div class="say">Mentor, scène bonne nuit</div>
+        <ul>
+          <li>Lights, brightness, switches and each of their buttons, plugs</li>
+          <li>“Éteins tout” means the lights only, never the plugs</li>
+          <li>Robot vacuum: rooms by name, pause, back to the dock, “où es-tu ?”</li>
+          <li>Part of a name is enough when it is clear: “le salon” for “Plafonnier salon”</li>
+        </ul>
+      </div>
+      <div class="shot" style="max-width:560px"><img src="img/awake.png" alt="Mentor heard its name and waits for the command" loading="lazy"></div>
+    </div>
+  </div>
+</section>
+
+<section id="private" style="background:var(--surface)">
+  <div class="wrap">
+    <span class="kicker">Private</span>
+    <h2>Nothing leaves your computer</h2>
+    <p class="sub">Speech is recognised with <a href="https://alphacephei.com/vosk/" style="color:var(--teal-bright)">Vosk</a>
+      and its small French model, downloaded once from their official sites. Mentor only listens for the words it may
+      need — your devices, your rooms, your scenes — which makes it accurate, and deaf to everything else.</p>
+    <div class="row flip">
+      <div class="text">
+        <h3>Listening, under your control</h3>
+        <ul>
+          <li>Downloads checked against their SHA-256 checksums, installed in your home folder</li>
+          <li>No wake word, no command: the TV and conversations are ignored</li>
+          <li>Wake-word strictness to suit your room, choice of microphone</li>
+          <li>Microphone off in one click, from the window or the top bar</li>
+          <li>Waits in the top bar and starts when you log in</li>
+        </ul>
+      </div>
+      <div class="shot" style="max-width:560px"><img src="img/install.png" alt="Installing speech recognition: Vosk and the small French model" loading="lazy"></div>
+    </div>
+  </div>
+</section>
+
+<section id="euryclee">
+  <div class="wrap">
+    <span class="kicker">Euryclée</span>
+    <h2>The voice of Euryclée</h2>
+    <p class="sub">Mentor does not talk to your devices itself: it asks <a href="https://tofmicro.pages-perso.free.fr/Euryclee/" style="color:var(--teal-bright)">Euryclée</a>,
+      which already holds their connections, and starts it in the background when needed.</p>
+    <div class="row">
+      <div class="text">
+        <h3>Your house, its words</h3>
+        <ul>
+          <li>Devices, rooms and scenes read from Euryclée, kept up to date</li>
+          <li>Examples of what to say, made from your own devices</li>
+          <li>A warning for names the French model cannot hear, to rename them in Euryclée</li>
+          <li>Recent commands with what was heard and what was done</li>
+          <li>No microphone at hand? Type the command instead</li>
+        </ul>
+      </div>
+      <div class="shot" style="max-width:610px"><img src="img/prefs.png" alt="Preferences: microphone, wake word, waiting time" loading="lazy"></div>
+    </div>
+  </div>
+</section>
+
+<section id="install" class="install">
+  <div class="wrap">
+    <div class="head">
+      <span class="kicker">Install</span>
+      <h2>Ready to listen.</h2>
+      <p class="sub">Mentor is available for <b>Ubuntu 24.04 “Noble”</b> and <b>26.04 “Resolute”</b> and their derivatives — Zorin OS 18, Linux Mint 22 — from a PPA, under X11 or Wayland. It needs Euryclée.</p>
+    </div>
+    <div class="icard">
+      <div class="itop">Terminal<button class="copy" type="button" title="Copy the two install commands" data-copy="sudo add-apt-repository ppa:nourpon/mentor&#10;sudo apt update &amp;&amp; sudo apt install mentor">Copy</button></div>
+      <pre class="cmd"><span class="p">$ </span>sudo add-apt-repository ppa:nourpon/mentor
+<span class="p">$ </span>sudo apt update &amp;&amp; sudo apt install mentor</pre>
+    </div>
+    <div class="icard">
+      <div class="ibody">
+        <div class="irow"><span class="ri">📦</span><div class="rt"><b>Debian package &amp; PPA</b><span>Signed packages, updated through apt · <a href="https://launchpad.net/~nourpon/+archive/ubuntu/mentor">ppa:nourpon/mentor</a></span></div><span class="badge">Available</span></div>
+        <div class="irow"><span class="ri">🧩</span><div class="rt"><b>Other Debian-based distributions</b><span>Debian 13… · download the .deb from <a href="https://github.com/ToFpon/mentor/releases">GitHub Releases</a>, or in a terminal:<code class="row-cmd">sudo apt install ./mentor_*_all.deb</code></span></div><span class="badge">Available</span></div>
+        <div class="irow"><span class="ri">🏠</span><div class="rt"><b>Euryclée</b><span>The dashboard that controls the devices · <a href="https://tofmicro.pages-perso.free.fr/Euryclee/">ppa:nourpon/euryclee</a></span></div><span class="badge">Needed</span></div>
+        <div class="irow"><span class="ri">🎙️</span><div class="rt"><b>Speech recognition</b><span>Vosk and its French model (48 MB), downloaded by Mentor at first launch</span></div><span class="badge">Once</span></div>
+        <div class="irow"><span class="ri">💻</span><div class="rt"><b>Source code</b><span>GPL-3.0 · <a href="https://github.com/ToFpon/mentor">github.com/ToFpon/mentor</a></span></div><span class="badge">Available</span></div>
+        <div class="irow"><span class="ri">🐞</span><div class="rt"><b>Found a bug? An idea?</b><span><a href="https://github.com/ToFpon/mentor/issues">Open an issue on GitHub</a></span></div><span class="badge">Welcome</span></div>
+      </div>
+    </div>
+    <p class="reqs">Requirements: Python 3.10+, PyGObject, GTK ≥ 4.14, libadwaita ≥ 1.5, GStreamer — all installed by the package. Speech recognition: Vosk by Alpha Cephei (Apache-2.0).</p>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span>Mentor — free software, GPL-3.0 · by Tof · speech recognition: Vosk (Alpha Cephei, Apache-2.0)</span>
+    <span><a href="https://github.com/ToFpon/mentor">GitHub</a> · <a href="https://launchpad.net/~nourpon/+archive/ubuntu/mentor">Launchpad</a> · also
+      <a href="https://tofmicro.pages-perso.free.fr/Odysseus/">Odysseus</a>,
+      <a href="https://tofmicro.pages-perso.free.fr/Ithaca/">Ithaca</a>,
+      <a href="https://tofmicro.pages-perso.free.fr/Nausicaa/">Nausicaa</a>,
+      <a href="https://tofmicro.pages-perso.free.fr/Calypso/">Calypso</a>,
+      <a href="https://tofmicro.pages-perso.free.fr/Telemaque/">Télémaque</a>,
+      <a href="https://tofmicro.pages-perso.free.fr/Sirene/">Sirène</a>,
+      <a href="https://tofmicro.pages-perso.free.fr/Argos/">Argos</a>,
+      <a href="https://tofmicro.pages-perso.free.fr/Eos/">Éos</a>,
+      <a href="https://tofmicro.pages-perso.free.fr/Phemios/">Phémios</a>,
+      <a href="https://tofmicro.pages-perso.free.fr/Euryclee/">Euryclée</a></span>
+  </div>
+</footer>
+<script>
+  document.querySelectorAll(".copy").forEach(b => b.addEventListener("click", () => {
+    navigator.clipboard.writeText(b.dataset.copy).then(() => {
+      const t = b.textContent; b.textContent = "Copied ✓"; setTimeout(() => b.textContent = t, 1600);
+    });
+  }));
+</script>
+</body>
+</html>

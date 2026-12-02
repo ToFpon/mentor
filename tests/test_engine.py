@@ -1,0 +1,237 @@
+"""Moteur : installateur (faux serveur), client d'Euryclée (faux Euryclée sur un vrai bus), et VRAIE reconnaissance :
+phrases dites par espeak-ng, reconnues par Vosk avec la grammaire de Mentor, comprises, envoyées.
+
+Vraie reconnaissance : Vosk et le modèle doivent être installés (~/.local/share/mentor, ou MENTOR_VOSK_LIB et
+MENTOR_VOSK_MODEL) et espeak-ng présent ; sinon ces tests sont sautés. Bus : sous dbus-run-session."""
+
+import hashlib
+import http.server
+import io
+import os
+import shutil
+import sys
+import tempfile
+import threading
+import time
+import unittest
+import zipfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.dirname(HERE))
+sys.path.insert(0, HERE)
+TMP = tempfile.mkdtemp(prefix="mentor-test-")
+REAL_DATA = os.path.join(os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share"), "mentor")
+os.environ["XDG_DATA_HOME"] = os.path.join(TMP, "data")
+
+import gi  # noqa: E402
+
+gi.require_version("Gst", "1.0")
+from gi.repository import Gio, GLib, Gst  # noqa: E402
+
+from mentor.backend import commands, installer, vosk  # noqa: E402
+from mentor.backend.euryclee import Euryclee  # noqa: E402
+from mentor.backend.listener import Listener  # noqa: E402
+from samples import DESCRIBE  # noqa: E402
+
+
+def tearDownModule():
+    shutil.rmtree(TMP, ignore_errors=True)
+
+
+def run_until(cond, timeout=10.0):
+    ctx = GLib.MainContext.default()
+    end = time.monotonic() + timeout
+    while not cond() and time.monotonic() < end:
+        ctx.iteration(False)
+        time.sleep(0.01)
+    return cond()
+
+
+def _zip(entries: dict) -> bytes:
+    b = io.BytesIO()
+    with zipfile.ZipFile(b, "w") as z:
+        for name, data in entries.items():
+            z.writestr(name, data)
+    return b.getvalue()
+
+
+class InstallerTest(unittest.TestCase):
+    def setUp(self):
+        self.files = {
+            vosk.LIBS[vosk.arch()][0]: _zip({"vosk-linux/libvosk.so": b"\x7fELF faux", "vosk-linux/vosk_api.h": b""}),
+            vosk.MODELS["fr"][0] + ".zip": _zip({vosk.MODELS["fr"][0] + "/am/final.mdl": b"modele",
+                                                  vosk.MODELS["fr"][0] + "/README": b"r"}),
+        }
+        files = self.files
+
+        class H(http.server.BaseHTTPRequestHandler):
+            def do_GET(self):
+                data = files.get(self.path.lstrip("/"))
+                if data is None:
+                    self.send_error(404)
+                    return
+                self.send_response(200)
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
+
+            def log_message(self, *a):
+                pass
+        self.srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), H)
+        threading.Thread(target=self.srv.serve_forever, daemon=True).start()
+        os.environ["MENTOR_DOWNLOAD_BASE"] = f"http://127.0.0.1:{self.srv.server_port}/"
+        self.env = {k: os.environ.pop(k, None) for k in ("MENTOR_VOSK_LIB", "MENTOR_VOSK_MODEL")}
+        self.old = (dict(vosk.LIBS), dict(vosk.MODELS))
+        sha = {k: hashlib.sha256(v).hexdigest() for k, v in files.items()}
+        vosk.LIBS[vosk.arch()] = (vosk.LIBS[vosk.arch()][0], sha[vosk.LIBS[vosk.arch()][0]])
+        m = vosk.MODELS["fr"]
+        vosk.MODELS["fr"] = (m[0], sha[m[0] + ".zip"], m[2])
+
+    def tearDown(self):
+        self.srv.shutdown()
+        os.environ.pop("MENTOR_DOWNLOAD_BASE", None)
+        os.environ.update({k: v for k, v in self.env.items() if v})
+        vosk.LIBS.clear()
+        vosk.LIBS.update(self.old[0])
+        vosk.MODELS.clear()
+        vosk.MODELS.update(self.old[1])
+        installer.remove()
+
+    def test_install_verified(self):
+        log, steps = [], []
+        installer.install("fr", log.append, steps.append)
+        self.assertTrue(vosk.installed("fr"))
+        self.assertEqual(steps[-1], 1.0)
+        self.assertTrue(any("SHA-256" in line for line in log))
+        self.assertEqual([n for n in os.listdir(vosk.data_dir()) if n.startswith(".")], [])   # rien de caché laissé
+
+    def test_bad_checksum_installs_nothing(self):
+        m = vosk.MODELS["fr"]
+        vosk.MODELS["fr"] = (m[0], "0" * 64, m[2])
+        with self.assertRaises(installer.InstallError):
+            installer.install("fr")
+        self.assertFalse(vosk.installed("fr"))
+        self.assertFalse(os.path.exists(os.path.join(vosk.data_dir(), "vosk")))
+
+
+@unittest.skipUnless(Gio.bus_get_sync(Gio.BusType.SESSION, None) if os.environ.get("DBUS_SESSION_BUS_ADDRESS")
+                     else None, "pas de bus de session (dbus-run-session)")
+class EurycleeClientTest(unittest.TestCase):
+    def test_commands_reach_euryclee(self):
+        from fake_euryclee import FakeEuryclee
+        conn = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+        fake = FakeEuryclee(conn)
+        self.addCleanup(fake.close)
+        client = Euryclee(conn)
+        self.addCleanup(client.close)
+        self.assertTrue(run_until(lambda: client.present))
+        got = []
+        client.describe(lambda d, err: got.append(d))
+        self.assertTrue(run_until(lambda: got))
+        cat = commands.Catalog.from_describe(got[0])
+        results = []
+        for text in ("allume le chevet", "mets le salon à cinquante", "allume le porche", "éteins les lumières",
+                     "aspirateur dans la cuisine", "aspirateur rentre", "scène bonne nuit"):
+            client.execute(commands.parse(text, cat), lambda ok, msg: results.append((ok, msg)))
+        self.assertTrue(run_until(lambda: len(results) == 7))
+        self.assertTrue(all(ok for ok, _ in results), results)
+        self.assertEqual([c for c in fake.calls if c[0] != "Describe"], [
+            ("SetPower", ("l2", True)), ("SetBrightness", ("l1", 50)), ("SetOutlet", ("s1", 1, True)),
+            ("TabPower", ("lights", False)), ("VacuumRooms", ("v1", ["Cuisine"])), ("Vacuum", ("v1", "dock")),
+            ("RunScene", ("sc1",))])
+
+
+def _real_paths():
+    lib = os.environ.get("MENTOR_VOSK_LIB") or os.path.join(REAL_DATA, "vosk", "libvosk.so")
+    model = os.environ.get("MENTOR_VOSK_MODEL") or os.path.join(REAL_DATA, "models", vosk.MODELS["fr"][0])
+    ok = os.path.isfile(lib) and os.path.isdir(model) and shutil.which("espeak-ng")
+    return (lib, model) if ok else (None, None)
+
+
+def speech(text: str) -> bytes:
+    """Phrase dite par espeak-ng, en PCM 16 kHz mono, suivie d'une seconde de silence (fin de l'énoncé)."""
+    import subprocess
+    wav = os.path.join(TMP, "say.wav")
+    subprocess.run(["espeak-ng", "-v", "fr", "-s", "150", "-w", wav, text], check=True)
+    Gst.init(None)
+    p = Gst.parse_launch(f'filesrc location="{wav}" ! decodebin ! audioconvert ! audioresample ! '
+                         "audio/x-raw,format=S16LE,channels=1,rate=16000 ! appsink name=s sync=false")
+    sink = p.get_by_name("s")
+    p.set_state(Gst.State.PLAYING)
+    out = b""
+    while True:
+        sample = sink.emit("pull-sample")
+        if sample is None:
+            break
+        buf = sample.get_buffer()
+        out += buf.extract_dup(0, buf.get_size())
+    p.set_state(Gst.State.NULL)
+    return bytes(16000) + out + bytes(32000)
+
+
+@unittest.skipUnless(_real_paths()[0], "Vosk, le modèle français ou espeak-ng absents")
+class RealRecognitionTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        lib, model = _real_paths()
+        cls.lexicon = vosk.model_words(model)
+        cls.cat = commands.Catalog.from_describe(DESCRIBE, cls.lexicon)
+        cls.events = []
+        cls.lis = Listener(model, lambda k, d: cls.events.append((k, d)), lib_path=lib)
+        cls.lis.set_grammar(commands.grammar(cls.cat))
+        cls.lis.start()
+        end = time.monotonic() + 30
+        while not cls.lis.ready and time.monotonic() < end:
+            time.sleep(0.05)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.lis.stop()
+
+    def say(self, text):
+        self.events.clear()
+        pcm = speech(text)
+        for i in range(0, len(pcm), 3200):
+            self.lis.feed(pcm[i:i + 3200])
+        self.lis.flush()
+        time.sleep(0.3)
+        return list(self.events)
+
+    def command(self, text):
+        ev = [d for k, d in self.say(text) if k == "command"]
+        self.assertEqual(len(ev), 1, f"{text!r} → {self.events}")
+        try:
+            return commands.parse(ev[0], self.cat)
+        except commands.NotUnderstood as e:
+            self.fail(f"{text!r} → {ev[0]!r} : {e.code}")
+
+    def test_spoken_commands(self):
+        self.assertGreater(len(self.lexicon), 100000)
+        c = self.command("Mentor, allume le chevet")
+        self.assertEqual((c.action, c.target, c.on), ("power", "l2", True))
+        c = self.command("Mentor, éteins toutes les lumières")
+        self.assertEqual((c.action, c.target, c.on), ("tab", "lights", False))
+        c = self.command("Mentor, mets le salon à cinquante pour cent")
+        self.assertEqual((c.action, c.target, c.value), ("brightness", "l1", 50))
+        c = self.command("Mentor, aspirateur dans la cuisine")
+        self.assertEqual((c.action, c.names), ("rooms", ["Cuisine"]))
+        for text, want in (("Mentor, éteins la cuisine", ("power", "l3")), ("Mentor, allume le porche", ("outlet", "s1")),
+                           ("Mentor, éteins la prise chambre", ("power", "p2")),
+                           ("Mentor, aspirateur, rentre à la base", ("vacuum", "v1")),
+                           ("Mentor, scène bonne nuit", ("scene", "sc1")), ("Mentor, lance cinéma", ("scene", "sc2"))):
+            c = self.command(text)
+            self.assertEqual((c.action, c.target), want, text)
+
+    def test_wake_then_command(self):
+        ev = self.say("Mentor")
+        self.assertIn(("wake", None), ev)
+        c = self.command("éteins le chevet")
+        self.assertEqual((c.target, c.on), ("l2", False))
+
+    def test_no_wake_word_no_command(self):
+        ev = self.say("Bonjour tout le monde, il fait beau aujourd'hui dans le salon")
+        self.assertFalse([e for e in ev if e[0] in ("command", "wake")], ev)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.mentor.Mentor</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+  <name>Mentor</name>
+  <summary>Control your home by voice, offline</summary>
+  <summary xml:lang="fr">Piloter la maison à la voix, sans Internet</summary>
+  <summary xml:lang="de">Das Zuhause per Sprache steuern, offline</summary>
+  <developer id="io.github.mentor">
+    <name>Tof</name>
+  </developer>
+  <description>
+    <p>
+      Mentor listens for its name, then for a short command in French — “Mentor, allume le chevet”, “Mentor,
+      aspirateur dans la cuisine” — and has it done by Euryclée, the local dashboard of Tuya and Smart Life devices.
+      Speech is recognised on the computer itself, with Vosk: nothing is sent to the Internet.
+    </p>
+    <p xml:lang="fr">
+      Mentor attend son nom, puis une courte commande — « Mentor, allume le chevet », « Mentor, aspirateur dans la
+      cuisine » — et la fait exécuter par Euryclée, le tableau de bord local des appareils Tuya et Smart Life. La voix
+      est reconnue sur l'ordinateur même, avec Vosk : rien ne part sur Internet.
+    </p>
+    <p xml:lang="de">
+      Mentor wartet auf seinen Namen und dann auf einen kurzen Befehl auf Französisch — „Mentor, allume le chevet“ —
+      und lässt ihn von Euryclée ausführen, der lokalen Übersicht der Tuya- und Smart-Life-Geräte. Die Sprache wird auf
+      dem Computer selbst mit Vosk erkannt: nichts geht ins Internet.
+    </p>
+    <ul>
+      <li>Lights on or off, brightness, switches and their buttons, plugs, a whole tab at once</li>
+      <li>Xiaomi robot vacuum: clean rooms by name, pause, back to the dock</li>
+      <li>Smart Life scenes</li>
+      <li>Commands made from your own devices, and a warning for names it cannot hear</li>
+      <li>Waits in the top bar, microphone off in one click, starts when you log in</li>
+    </ul>
+    <ul xml:lang="fr">
+      <li>Lumières allumées ou éteintes, luminosité, interrupteurs et leurs touches, prises, un onglet entier</li>
+      <li>Aspirateur robot Xiaomi : nettoyer des pièces par leur nom, pause, retour à la base</li>
+      <li>Scènes Smart Life</li>
+      <li>Commandes faites avec vos appareils, et un avertissement pour les noms qu'il ne peut pas entendre</li>
+      <li>Attend dans la barre du haut, micro coupé en un clic, lancé à l'ouverture de session</li>
+    </ul>
+    <ul xml:lang="de">
+      <li>Lichter ein oder aus, Helligkeit, Schalter und ihre Tasten, Steckdosen, ein ganzer Reiter auf einmal</li>
+      <li>Xiaomi-Saugroboter: Räume nach Namen reinigen, Pause, zurück zur Station</li>
+      <li>Smart-Life-Szenen</li>
+      <li>Befehle aus Ihren eigenen Geräten, und ein Hinweis auf Namen, die es nicht hören kann</li>
+      <li>Wartet in der oberen Leiste, Mikrofon mit einem Klick aus, startet bei der Anmeldung</li>
+    </ul>
+  </description>
+  <url type="homepage">https://github.com/ToFpon/mentor</url>
+  <url type="vcs-browser">https://github.com/ToFpon/mentor</url>
+  <url type="bugtracker">https://github.com/ToFpon/mentor/issues</url>
+  <launchable type="desktop-id">io.github.mentor.Mentor.desktop</launchable>
+  <categories>
+    <category>Utility</category>
+  </categories>
+  <keywords>
+    <keyword>voice</keyword>
+    <keyword>assistant</keyword>
+    <keyword>speech recognition</keyword>
+    <keyword>smart home</keyword>
+  </keywords>
+  <provides>
+    <binary>mentor</binary>
+  </provides>
+  <requires>
+    <display_length compare="ge">360</display_length>
+  </requires>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="0.1.0" date="2026-12-02">
+      <description>
+        <ul>
+          <li>First version: the “Mentor” wake word, commands in French sent to Euryclée, offline recognition with Vosk</li>
+        </ul>
+      </description>
+    </release>
+  </releases>
+</component>

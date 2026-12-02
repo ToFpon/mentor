@@ -1,0 +1,268 @@
+"""Essai de l'interface de bout en bout : installation (faux serveur), puis — si Vosk, le modèle français et espeak-ng
+sont là (MENTOR_VOSK_LIB / MENTOR_VOSK_MODEL ou ~/.local/share/mentor) — une VRAIE phrase dite par espeak-ng, lue
+comme un micro (MENTOR_AUDIO_FILE), reconnue, comprise et envoyée au faux Euryclée ; commandes tapées, historique,
+exemples, noms inaudibles, micro coupé, icône de la barre, fenêtre cachée, préférences.
+
+    dbus-run-session -- xvfb-run -a python3.12 tests/ui_smoke.py      # doit finir par « Aucune erreur. »
+"""
+
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+import traceback
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.dirname(HERE))
+sys.path.insert(0, HERE)
+REAL_DATA = os.path.join(os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share"), "mentor")
+REAL_LIB = os.environ.pop("MENTOR_VOSK_LIB", None) or os.path.join(REAL_DATA, "vosk", "libvosk.so")
+REAL_MODEL = os.environ.pop("MENTOR_VOSK_MODEL", None) or os.path.join(REAL_DATA, "models", "vosk-model-small-fr-0.22")
+TMP = tempfile.mkdtemp(prefix="mentor-ui-")
+for k, d in (("XDG_CONFIG_HOME", "cfg"), ("XDG_DATA_HOME", "data"), ("XDG_CACHE_HOME", "cache")):
+    os.environ[k] = os.path.join(TMP, d)
+    os.makedirs(os.environ[k])
+
+import gi  # noqa: E402
+
+gi.require_version("Gtk", "4.0")
+gi.require_version("Adw", "1")
+from gi.repository import GLib, Gtk  # noqa: E402
+
+from mentor import features  # noqa: E402
+from mentor.app import MentorApp  # noqa: E402
+from mentor.backend import vosk  # noqa: E402
+from mentor.settings import settings  # noqa: E402
+from mentor.ui import window as uiw  # noqa: E402
+
+app = MentorApp()
+errors: list[str] = []
+steps = []
+REAL = os.path.isfile(REAL_LIB) and os.path.isdir(REAL_MODEL) and shutil.which("espeak-ng")
+
+
+class Wait:
+    def __init__(self, seconds=0.3, until=None):
+        self.seconds, self.until = seconds, until
+
+
+def step(fn):
+    steps.append(fn)
+    return fn
+
+
+def check(cond, msg):
+    print(("✓ " if cond else "✗ ") + msg)
+    if not cond:
+        errors.append("ÉCHEC : " + msg)
+
+
+CRITICALS = []
+_err_r, _err_w = os.pipe()
+_err_orig = os.dup(2)
+os.dup2(_err_w, 2)
+
+
+def _tee():
+    with os.fdopen(_err_r, "rb", 0) as f:
+        for line in iter(f.readline, b""):
+            os.write(_err_orig, line)
+            if (b"-CRITICAL **" in line or b"-WARNING **" in line) and b"a11y" not in line:
+                CRITICALS.append(line.decode("utf-8", "replace").strip())
+
+
+import threading  # noqa: E402
+
+threading.Thread(target=_tee, daemon=True).start()
+
+
+@step
+def installation(win):
+    check(app.state == "install" and win.stack.get_visible_child_name() == "install",
+          "sans moteur : page d'installation")
+    # faux serveur : de faux fichiers, leur empreinte remplace la vraie le temps du test
+    import test_engine as te
+    t = te.InstallerTest("test_install_verified")
+    t.setUp()
+    try:
+        win.install()
+        yield Wait(10, until=lambda: vosk.installed() and win.install_button.get_sensitive())
+        check(vosk.installed() and "SHA-256" in win.install_log.get_label(), "installé : empreinte vérifiée, journal")
+        yield Wait(5, until=lambda: app.state == "error")
+        check(app.state == "error", "faux moteur : erreur claire, pas de plantage")
+    finally:
+        t.tearDown()
+
+
+@step
+def euryclee_absente(win):
+    check(win.banner.get_revealed(), "Euryclée absente : bandeau « Lancer Euryclée »")
+    os.environ["MENTOR_EURYCLEE_CMD"] = f"{sys.executable} {os.path.join(HERE, 'fake_euryclee.py')}"
+    app.run_command("allume le chevet")
+    yield Wait(10, until=lambda: app.history and FAKE_CALLS())
+    calls = FAKE_CALLS()
+    check(("SetPower", ("l2", True)) in calls and app.history[0].ok,
+          f"Euryclée lancée à la demande, la commande attendue puis faite ({calls})")
+    check(not win.banner.get_revealed(), "Euryclée présente : bandeau retiré")
+    yield Wait(0.2)
+
+
+def FAKE_CALLS():
+    """Appels reçus par le faux Euryclée lancé à part (il les écrit dans un fichier)."""
+    path = os.path.join(TMP, "calls.txt")
+    if not os.path.exists(path):
+        return []
+    import ast
+    return [ast.literal_eval(line) for line in open(path, encoding="utf-8") if line.strip()]
+
+
+@step
+def commandes_tapees(win):
+    win.try_row.set_text("Mets le salon à cinquante")
+    win._typed()
+    yield Wait(4, until=lambda: ("SetBrightness", ("l1", 50)) in FAKE_CALLS())
+    check(("SetBrightness", ("l1", 50)) in FAKE_CALLS(), "commande tapée : luminosité envoyée")
+    win.try_row.set_text("allume le grille-pain")
+    win._typed()
+    yield Wait(0.5)
+    check(not app.history[0].ok and app.history[0].message == uiw.tr("Je n'ai pas compris"),
+          "commande incomprise : dite telle quelle dans l'historique")
+    check(len(list(win.history_box)) >= 3, "historique affiché")
+    ex = uiw.examples(app.catalog)
+    check(any("Plafonnier salon" in e for e in ex) and any("Séjour" in e for e in ex),
+          f"exemples faits avec les appareils d'Euryclée ({len(ex)})")
+
+
+@step
+def vraie_voix(win):
+    if not REAL:
+        print("(Vosk, le modèle ou espeak-ng absents : vraie reconnaissance sautée)")
+        return
+    wav = os.path.join(TMP, "dit.wav")
+    subprocess.run(["espeak-ng", "-v", "fr", "-s", "150", "-w", wav, "Mentor, éteins le chevet"], check=True)
+    os.environ["MENTOR_VOSK_LIB"], os.environ["MENTOR_VOSK_MODEL"] = REAL_LIB, REAL_MODEL
+    os.environ["MENTOR_AUDIO_FILE"] = wav
+    app.start_engine()
+    yield Wait(20, until=lambda: ("SetPower", ("l2", False)) in FAKE_CALLS())
+    check(("SetPower", ("l2", False)) in FAKE_CALLS(),
+          f"vraie phrase (espeak-ng) → Vosk → « éteins le chevet » → Euryclée ({app.history[0].heard})")
+    check(app.state == "listening" and len(app.lexicon) > 100000, "à l'écoute, vocabulaire du modèle lu")
+    hard = [r.get_title() for r in win.hard_box]
+    check("Xiaomi X20+" in hard, f"nom inaudible signalé ({hard})")
+
+
+@step
+def micro_coupe(win):
+    win.mute_button.set_active(True)
+    yield Wait(0.2)
+    check(settings["muted"] and (app.listener is None or app.listener.muted), "micro coupé (bouton)")
+    items = dict(app.tray_items())
+    check(items[app.TRAY_MUTE]["label"].unpack() == uiw.tr("Rouvrir le micro")
+          and app.tray_icon() == "microphone-disabled-symbolic", "icône de la barre : micro barré, « Rouvrir »")
+    app.tray_activate(app.TRAY_MUTE)
+    yield Wait(0.2)
+    check(not settings["muted"] and not win.mute_button.get_active(), "« Rouvrir le micro » depuis l'icône")
+
+
+@step
+def arriere_plan(win):
+    from mentor import tray
+    old = tray.bar_present
+    tray.bar_present = lambda: True
+    try:
+        win.close()
+        yield Wait(0.3)
+        check(app.window is win and not win.get_visible(), "fermer = cacher, Mentor continue d'écouter")
+        app.show_window()
+        yield Wait(0.2)
+        check(win.get_visible(), "« Afficher Mentor » : la fenêtre revient")
+    finally:
+        tray.bar_present = old
+    features.set_enabled("tray", False)
+    yield Wait(0.1)
+    check(app.tray is None and not app.window_closing(), "sans icône : fermer = quitter")
+    features.set_enabled("tray", True)
+
+
+@step
+def preferences(win):
+    from mentor.ui.preferences import PreferencesWindow
+    p = PreferencesWindow(win)
+    p.present()
+    yield Wait(0.4)
+    p.sensitivity_row.set_selected(0)
+    yield Wait(0.1)
+    check(settings["sensitivity"] == "strict" and (app.listener is None or app.listener.threshold == 0.8),
+          "sensibilité « Strict » appliquée tout de suite")
+    p.close()
+    app.activate_action("about", None)
+    yield Wait(0.4)
+    for w in Gtk.Window.list_toplevels():
+        if w is not win and w.get_visible():
+            w.close()
+    yield Wait(0.2)
+
+
+def run_all(win):
+    def driver():
+        for fn in steps:
+            gen = fn(win)
+            if gen is not None and hasattr(gen, "__next__"):
+                yield from gen
+            yield Wait(0.1)
+    it = driver()
+
+    def tick():
+        try:
+            w = next(it)
+        except StopIteration:
+            app._quit()
+            return False
+        except Exception:
+            errors.append(traceback.format_exc())
+            app._quit()
+            return False
+        end = time.time() + w.seconds
+
+        def waiting():
+            if (w.until is None or not w.until()) and time.time() < end:
+                return True
+            GLib.idle_add(tick)
+            return False
+        GLib.timeout_add(20, waiting)
+        return False
+    GLib.idle_add(tick)
+    return False
+
+
+started = []
+
+
+def on_window(_a, w):
+    if not started and isinstance(w, uiw.MainWindow):
+        started.append(w)
+        GLib.timeout_add(300, run_all, w)
+
+
+if not os.environ.get("DBUS_SESSION_BUS_ADDRESS"):
+    print("Lancer sous dbus-run-session (faux Euryclée sur le bus).")
+    sys.exit(2)
+os.environ["MENTOR_FAKE_CALLS"] = os.path.join(TMP, "calls.txt")
+app.connect("window-added", on_window)
+app.run([sys.argv[0]])
+if app.euryclee is not None and app.euryclee.launched_pid:
+    try:
+        os.kill(app.euryclee.launched_pid, 15)
+    except OSError:
+        pass
+sys.stderr.flush()
+time.sleep(0.2)
+shutil.rmtree(TMP, ignore_errors=True)
+for line in CRITICALS:
+    errors.append("ÉCHEC : avertissement critique de GTK / GLib : " + line)
+if not started:
+    errors.append("ÉCHEC : la fenêtre ne s'est jamais ouverte")
+print("\n".join(errors) if errors else "\nAucune erreur.")
+sys.exit(1 if errors else 0)
