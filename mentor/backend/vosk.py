@@ -115,6 +115,8 @@ class Vosk:
         lib.vosk_model_new.restype = ctypes.c_void_p
         lib.vosk_model_new.argtypes = [ctypes.c_char_p]
         lib.vosk_model_free.argtypes = [ctypes.c_void_p]
+        lib.vosk_recognizer_new.restype = ctypes.c_void_p
+        lib.vosk_recognizer_new.argtypes = [ctypes.c_void_p, ctypes.c_float]
         lib.vosk_recognizer_new_grm.restype = ctypes.c_void_p
         lib.vosk_recognizer_new_grm.argtypes = [ctypes.c_void_p, ctypes.c_float, ctypes.c_char_p]
         lib.vosk_recognizer_set_words.argtypes = [ctypes.c_void_p, ctypes.c_int]
@@ -154,10 +156,15 @@ class Recognizer:
     """Grammaire = morceaux de phrases (« allume le chevet ») que Vosk enchaîne. Résultats : (texte,
     [(mot, confiance)])."""
 
-    def __init__(self, model: Model, words: list[str]):
+    def __init__(self, model: Model, words: Optional[list[str]]):
+        """`words` None : sans grammaire (diagnostic : ce que Vosk entend librement)."""
         self.lib = model.vosk.lib
-        grammar = json.dumps(sorted(set(words)) + ["[unk]"], ensure_ascii=False).encode()
-        self.ptr = self.lib.vosk_recognizer_new_grm(model.ptr, float(RATE), grammar)
+        if words is None:
+            self.ptr = self.lib.vosk_recognizer_new(model.ptr, float(RATE))
+        else:
+            phrases = sorted({" ".join(w.split()) for w in words} - {""})       # ni vide, ni espaces en trop
+            grammar = json.dumps(phrases + ["[unk]"], ensure_ascii=False).encode()
+            self.ptr = self.lib.vosk_recognizer_new_grm(model.ptr, float(RATE), grammar)
         if not self.ptr:
             raise VoskError("recognizer")
         self.lib.vosk_recognizer_set_words(self.ptr, 1)

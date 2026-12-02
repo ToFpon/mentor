@@ -71,6 +71,10 @@ directement. Nom : Mentor, dont Athéna prend les traits pour guider Télémaque
   éphémère si la fenêtre n'est pas active ; arrière-plan comme Sirène (icône, fermer = cacher, `--background`,
   lancement à l'ouverture de session coché d'office au premier lancement INSTALLÉ). Icône de la barre :
   `tray.py` de Sirène + `app.tray_icon()` (micro barré si coupé / indisponible).
+- `probe.py` (`python3 -m mentor.probe [FICHIER.wav]`, comme sirene.probe) : rejoue la dernière phrase enregistrée
+  (MENTOR_DEBUG) à Vosk avec la grammaire des appareils d'Euryclée, une grammaire minimale et sans grammaire ;
+  grammaire écrite dans ~/.cache/mentor/grammaire.txt. Vu chez Tof : son enregistré correct, « entendu : — » avec sa
+  grammaire (cause à trouver avec cet outil). Phrases vides / espaces en trop retirées de la grammaire.
 - `ui/window.py` : page d'installation (journal, progression) ; page principale : icône, état, niveau du micro,
   essai au clavier, dernières commandes, exemples tirés des appareils (`examples`), noms inaudibles ; bandeau
   « Euryclée n'est pas lancée ». `ui/preferences.py` : Général (style, langue, démarrage), Écoute (micro, mot
