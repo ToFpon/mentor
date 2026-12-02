@@ -86,6 +86,7 @@ class MentorApp(Adw.Application):
         self._prefix = None                 # (début de commande incomplet, échéance) : « allume le » … « chevet »
         self._woke_alone = False            # « Mentor » seul entendu, commande attendue
         self._notifier = None
+        self.bubble = None                  # bulle d'écoute (fonctionnalité « bubble »)
         self.ui_listeners: list = []        # fenêtre : fn(kind)
 
     # ------------------------------------------------ démarrage
@@ -119,6 +120,7 @@ class MentorApp(Adw.Application):
         if conn is not None:
             from .backend.euryclee import Euryclee
             self.euryclee = Euryclee(conn, self._euryclee_presence)
+        GLib.idle_add(lambda: (self.sync_bubble(), False)[1])
         GLib.timeout_add_seconds(DESCRIBE_EVERY_S, lambda: (self.refresh_describe(), True)[1])
         self.start_engine()
 
@@ -151,6 +153,7 @@ class MentorApp(Adw.Application):
             self.window.connect("destroy", lambda *_: setattr(self, "window", None))
         self.window.present()
         self._release()
+        self.sync_bubble()
         if getattr(self, "_autostart_news", False):
             self._autostart_news = False
             from .ui.common import toast
@@ -165,6 +168,7 @@ class MentorApp(Adw.Application):
             return False
         self.window.set_visible(False)
         self._hold()
+        self.sync_bubble()
         return True
 
     def _hold(self):
@@ -185,6 +189,7 @@ class MentorApp(Adw.Application):
         self.quit()
 
     def do_shutdown(self):
+        self._hide_bubble()
         self.stop_engine()
         if self.tray is not None:
             self.tray.hide()
@@ -195,6 +200,10 @@ class MentorApp(Adw.Application):
     def emit(self, kind: str):
         for cb in list(self.ui_listeners):
             cb(kind)
+        if kind == "state":
+            self.sync_bubble()
+            if self.bubble is not None:
+                self.bubble.idle()
         if self.tray is not None:
             self.tray.update()
 
@@ -284,7 +293,12 @@ class MentorApp(Adw.Application):
         elif kind == "error":
             self.state, self.error = "error", str(data)
             self.emit("state")
+        elif kind == "mentor":
+            if self.bubble is not None:
+                self.bubble.listening()
         elif kind == "wake":
+            if self.bubble is not None:
+                self.bubble.listening()
             self._woke_alone = True
             self.awake = True
             self._sound("wake")
@@ -300,6 +314,8 @@ class MentorApp(Adw.Application):
                 self._result(text, False, tr("Commande incomplète : la suite n'est pas venue"))
             elif self._woke_alone:
                 self._result("mentor", False, tr("« Mentor » entendu, mais pas de commande ensuite"))
+            elif self.bubble is not None:
+                self.bubble.idle()
             self._woke_alone = False
         elif kind == "command":
             self._woke_alone = False
@@ -307,6 +323,10 @@ class MentorApp(Adw.Application):
         elif kind == "heard":
             self.heard = data
             self.emit("heard")
+            text, conf = data
+            said = " ".join(w for w in text.split() if w != commands.WAKE)
+            if self.bubble is not None and said and (conf is None or self.listener is None or conf >= self.listener.threshold):
+                self.bubble.heard(said)
 
     def _apply_grammar(self):
         if self.listener is not None:
@@ -321,6 +341,23 @@ class MentorApp(Adw.Application):
             self.listener.muted = muted
         self.level = 0.0
         self.emit("state")
+
+    # ------------------------------------------------ bulle d'écoute
+    def sync_bubble(self):
+        """Bulle montrée tant que Mentor tourne en arrière-plan (fenêtre principale cachée), fonctionnalité active."""
+        want = (features.enabled("bubble") and not self._quitting and self.state != "install"
+                and (self.window is None or not self.window.get_visible()))
+        if want and self.bubble is None:
+            from .ui.bubble import Bubble
+            self.bubble = Bubble(self)
+            self.bubble.present()
+        elif not want:
+            self._hide_bubble()
+
+    def _hide_bubble(self):
+        if self.bubble is not None:
+            b, self.bubble = self.bubble, None
+            b.destroy()
 
     # ------------------------------------------------ Euryclée
     def _euryclee_presence(self, present: bool):
@@ -356,6 +393,8 @@ class MentorApp(Adw.Application):
         if commands.incomplete(text) and self.listener is not None:
             self._prefix = (text, time.monotonic() + float(settings["follow_s"]))
             self.listener.keep_awake()
+            if self.bubble is not None:
+                self.bubble.listening(text + " …")
             self.awake = True
             self._sound("wake")
             self.emit("wake")
@@ -413,6 +452,8 @@ class MentorApp(Adw.Application):
         self.history.insert(0, Entry(time.time(), heard, ok, message))
         del self.history[HISTORY:]
         self._sound("ok" if ok else "fail")
+        if self.bubble is not None:
+            self.bubble.result(heard, ok, message)
         if features.enabled("notify") and (self.window is None or not self.window.is_active()):
             from .ui.notify import Notifier
             if self._notifier is None:
@@ -448,6 +489,7 @@ class MentorApp(Adw.Application):
     def _on_setting(self, key, _value):
         if key == "features":
             self._sync_tray()
+            self.sync_bubble()
         elif key == "microphone" and self.listener is not None and self.listener.ready:
             self._start_mic()
         elif key in ("sensitivity", "follow_s") and self.listener is not None:

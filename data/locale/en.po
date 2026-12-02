@@ -12,7 +12,7 @@ msgstr ""
 msgid "Je n'ai pas compris"
 msgstr "I did not understand"
 
-#: mentor/app.py:479
+#: mentor/app.py:522
 msgid "À l'écoute de « Mentor »"
 msgstr "Listening for “Mentor”"
 
@@ -20,31 +20,31 @@ msgstr "Listening for “Mentor”"
 msgid "Démarrer sans fenêtre, dans la barre du haut"
 msgstr "Start without a window, in the top bar"
 
-#: mentor/app.py:470
+#: mentor/app.py:513
 msgid "Moteur de reconnaissance à installer"
 msgstr "Speech engine to install"
 
-#: mentor/app.py:472
+#: mentor/app.py:515
 msgid "Préparation…"
 msgstr "Getting ready…"
 
-#: mentor/app.py:474
+#: mentor/app.py:517
 msgid "Micro indisponible"
 msgstr "Microphone unavailable"
 
-#: mentor/app.py:476
+#: mentor/app.py:519 mentor/ui/bubble.py:133
 msgid "Micro coupé"
 msgstr "Microphone off"
 
-#: mentor/app.py:478
+#: mentor/app.py:521
 msgid "J'écoute votre commande…"
 msgstr "Listening to your command…"
 
-#: mentor/app.py:513
+#: mentor/app.py:556
 msgid "Reconnaissance vocale"
 msgstr "Speech recognition"
 
-#: mentor/app.py:516
+#: mentor/app.py:559
 msgid "Remerciements"
 msgstr "Thanks"
 
@@ -56,39 +56,39 @@ msgstr "I only heard “Mentor”"
 msgid "Je ne connais pas cette scène"
 msgstr "I do not know this scene"
 
-#: mentor/app.py:156
+#: mentor/app.py:160
 msgid "Mentor se lancera à l'ouverture de session (Préférences pour changer)"
 msgstr "Mentor will start when you log in (Preferences to change this)"
 
-#: mentor/app.py:373
+#: mentor/app.py:413
 msgid "Pas de bus de session"
 msgstr "No session bus"
 
-#: mentor/app.py:385
+#: mentor/app.py:425
 msgid "Aucun appareil à commander"
 msgstr "No device to control"
 
-#: mentor/app.py:392
+#: mentor/app.py:432
 msgid "Euryclée n'est pas lancée"
 msgstr "Euryclée is not running"
 
-#: mentor/app.py:401
+#: mentor/app.py:441
 msgid "Euryclée ne répond pas"
 msgstr "Euryclée does not answer"
 
-#: mentor/app.py:511
+#: mentor/app.py:554
 msgid "Votre maison à la voix, sans Internet"
 msgstr "Your home by voice, without the Internet"
 
-#: mentor/app.py:237
+#: mentor/app.py:247
 msgid "Micro introuvable"
 msgstr "No microphone found"
 
-#: mentor/app.py:491
+#: mentor/app.py:534
 msgid "Afficher Mentor"
 msgstr "Show Mentor"
 
-#: mentor/app.py:492 mentor/ui/window.py:61
+#: mentor/app.py:535 mentor/ui/window.py:61
 msgid "Quitter"
 msgstr "Quit"
 
@@ -104,31 +104,31 @@ msgstr "Switch “{0}” on or off?"
 msgid "« {0} » ne règle pas sa luminosité"
 msgstr "“{0}” cannot change its brightness"
 
-#: mentor/app.py:386
+#: mentor/app.py:426
 msgid "{n} appareil allumé"
 msgid_plural "{n} appareils allumés"
 msgstr[0] "{n} device on"
 msgstr[1] "{n} devices on"
 
-#: mentor/app.py:387
+#: mentor/app.py:427
 msgid "{n} appareil éteint"
 msgid_plural "{n} appareils éteints"
 msgstr[0] "{n} device off"
 msgstr[1] "{n} devices off"
 
-#: mentor/app.py:490
+#: mentor/app.py:533
 msgid "Rouvrir le micro"
 msgstr "Turn the microphone back on"
 
-#: mentor/app.py:490
+#: mentor/app.py:533
 msgid "Couper le micro"
 msgstr "Turn the microphone off"
 
-#: mentor/app.py:299
+#: mentor/app.py:314
 msgid "Commande incomplète : la suite n'est pas venue"
 msgstr "Incomplete command: the rest did not come"
 
-#: mentor/app.py:301
+#: mentor/app.py:316
 msgid "« Mentor » entendu, mais pas de commande ensuite"
 msgstr "“Mentor” heard, but no command after it"
 
@@ -153,16 +153,35 @@ msgid "Une notification avec ce que Mentor a compris et fait"
 msgstr "A notification with what Mentor understood and did"
 
 #: mentor/features.py:37
+msgid "Bulle d'écoute"
+msgstr "Listening bubble"
+
+#: mentor/features.py:38
+msgid ""
+"Une petite bulle translucide en bas à droite de l'écran quand Mentor est en "
+"arrière-plan : une ligne qui ondule avec le son du micro, et la commande "
+"reçue"
+msgstr "A small translucent bubble at the bottom right of the screen while Mentor runs in the background: a line that waves with the microphone sound, and the command received"
+
+#: mentor/features.py:41
 msgid "Icône dans la barre du haut"
 msgstr "Icon in the top bar"
 
-#: mentor/features.py:38
+#: mentor/features.py:42
 msgid ""
 "Couper ou rouvrir le micro, afficher Mentor, quitter ; fermer la fenêtre la "
 "cache seulement : Mentor continue d'écouter"
 msgstr ""
 "Turn the microphone off or on, show Mentor, quit; closing the window only "
 "hides it: Mentor keeps listening"
+
+#: mentor/ui/bubble.py:143 mentor/ui/bubble.py:137
+msgid "À l'écoute…"
+msgstr "Listening…"
+
+#: mentor/ui/bubble.py:139
+msgid "Dites « Mentor »…"
+msgstr "Say “Mentor”…"
 
 #: mentor/ui/preferences.py:43
 msgid "Style"

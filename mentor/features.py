@@ -34,6 +34,10 @@ FEATURES = [
     Feature("notify", tr("Notifications"),
             tr("Une notification avec ce que Mentor a compris et fait"),
             "preferences-system-notifications-symbolic"),
+    Feature("bubble", tr("Bulle d'écoute"),
+            tr("Une petite bulle translucide en bas à droite de l'écran quand Mentor est en arrière-plan : une ligne "
+               "qui ondule avec le son du micro, et la commande reçue"),
+            "audio-input-microphone-symbolic"),
     Feature("tray", tr("Icône dans la barre du haut"),
             tr("Couper ou rouvrir le micro, afficher Mentor, quitter ; fermer la fenêtre la cache seulement : "
                "Mentor continue d'écouter"),

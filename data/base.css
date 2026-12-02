@@ -12,3 +12,38 @@
 .mentor-mic.muted {
   color: alpha(currentColor, 0.3);
 }
+
+/* Bulle d'écoute : translucide, couleurs du thème (comme l'encart du volume de Nausicaa) */
+window.mentor-bubble-window {
+  background: none;
+  box-shadow: none;
+}
+
+.mentor-bubble {
+  background-color: alpha(@window_bg_color, 0.72);
+  color: @window_fg_color;
+  border-radius: 18px;
+  padding: 8px 16px 10px 16px;
+  margin: 6px;
+  box-shadow: 0 2px 8px alpha(black, 0.25);
+}
+
+.mentor-wave {
+  color: @accent_color;
+}
+
+.mentor-bubble-status {
+  font-weight: bold;
+}
+
+.mentor-bubble-status.awake {
+  color: @accent_color;
+}
+
+.mentor-bubble-status.ok {
+  color: @success_color;
+}
+
+.mentor-bubble-status.fail {
+  color: @error_color;
+}

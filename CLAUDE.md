@@ -23,7 +23,7 @@ directement. Nom : Mentor, dont Athéna prend les traits pour guider Télémaque
   `data/locale/en.po` et `de.po`, puis `msgfmt -c --statistics` et `msgcmp`. Les EXEMPLES de phrases à dire
   (« Mentor, allume … ») restent en français dans toutes les langues : les commandes sont en français.
 - Dialogues : de vraies fenêtres. Thème du système : `data/base.css` ne fait que de la mise en page.
-- Fonctionnalités dans `mentor/features.py` (sounds, notify, tray), consultées au moment de l'usage.
+- Fonctionnalités dans `mentor/features.py` (sounds, notify, bubble, tray), consultées au moment de l'usage.
 - Toute fonction passée à `idle_add` / `timeout_add` renvoie False (sauf répétition voulue).
 
 ## Architecture
@@ -89,6 +89,17 @@ directement. Nom : Mentor, dont Athéna prend les traits pour guider Télémaque
   éphémère si la fenêtre n'est pas active ; arrière-plan comme Sirène (icône, fermer = cacher, `--background`,
   lancement à l'ouverture de session coché d'office au premier lancement INSTALLÉ). Icône de la barre :
   `tray.py` de Sirène + `app.tray_icon()` (micro barré si coupé / indisponible).
+- Bulle d'écoute (fonctionnalité `bubble`, active par défaut, demande de Tof) : `ui/bubble.py`, fenêtre PERMANENTE
+  tant que la fenêtre principale est cachée (`app.sync_bubble` : démarrage, fermeture / retour de la fenêtre,
+  réglages, état). Première idée (bulle qui apparaît sur « Mentor ») écartée par Tof : Vosk ne rend « mentor » qu'à la
+  FIN de la phrase, elle serait arrivée en retard. `Wave` : trois sinusoïdes en couleur d'accent, enveloppe en
+  cloche, amplitude lissée d'après `app.level` (tick callback) ; dessous l'état (« Dites « Mentor »… », « À
+  l'écoute… » dès l'événement « mentor » du Listener), la commande (« heard »), puis « ✓ / ✗ message » 6 s.
+  Translucide (`alpha(@window_bg_color, 0.72)`, base.css), hauteur FIXE (ligne de détail jamais cachée : sinon elle
+  grandissait vers le bas, hors du coin). Clic = fenêtre principale. `ui/x11.py` (repris de Nausicaa) : type
+  _NET_WM_WINDOW_TYPE_NOTIFICATION + WM_HINTS input faux (au realize ET au map : GTK réécrit WM_HINTS), hors barre
+  des tâches, au-dessus ; placée en bas à droite de la zone utile (18 px) après le map, opacité 0 jusque-là (pas de
+  saut). Sous Wayland : GNOME la place. Testé : `bulle` d'ui_smoke (openbox absent : position seulement sous X11).
 - `probe.py` (`python3 -m mentor.probe [FICHIER.wav]`, comme sirene.probe) : rejoue la dernière phrase enregistrée
   (MENTOR_DEBUG) à Vosk avec la grammaire des appareils d'Euryclée, une grammaire minimale et sans grammaire ;
   grammaire écrite dans ~/.cache/mentor/grammaire.txt. Ligne « 0. comme Mentor » : la phrase rejouée aux deux

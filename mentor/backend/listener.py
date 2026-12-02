@@ -226,6 +226,7 @@ class Listener:
             if not self.awake and not hits and peak >= SECOND_PEAK and self._second_reading(utt):
                 return
             return
+        self.on_event("mentor", conf)                    # bulle : « Mentor » entendu, la commande suit
         self._wake_end = good[-1]                        # la commande = les mots de l'écouteur 2 APRÈS ce temps
         # fin de la PHRASE (dernier mot, « [unk] » compris) : l'écouteur 2 doit l'avoir rendue en entier. Vu chez
         # Tof : il rendait d'abord le seul son de « mentor » (« l'inter »), « allume le » était perdu

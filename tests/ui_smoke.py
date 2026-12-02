@@ -215,6 +215,50 @@ def arriere_plan(win):
 
 
 @step
+def bulle(win):
+    """Bulle d'écoute : montrée quand la fenêtre est cachée, suit « Mentor », la commande, le résultat."""
+    from mentor import tray
+    old = tray.bar_present
+    tray.bar_present = lambda: True
+    try:
+        win.close()
+        yield Wait(0.4)
+        b = app.bubble
+        check(b is not None and b.get_visible(), "fenêtre cachée : la bulle apparaît")
+        if b is None:
+            return
+        app._listener_event("mentor", 0.8)
+        check(b.status.get_text() == uiw.tr("À l'écoute…"), "« Mentor » entendu : « À l'écoute… »")
+        app._listener_event("heard", ("mentor allume le chevet", 0.8))
+        check(b.status.get_text() == "« allume le chevet »", "commande reçue sous la ligne")
+        app._result("allume le chevet", True, "Chevet allumé")
+        check(b.status.get_text() == "✓ Chevet allumé" and b.detail.get_text() == "« allume le chevet »",
+              "résultat dans la bulle")
+        h = b.get_height()
+        yield Wait(0.2)
+        check(b.get_height() == h, "hauteur fixe (la bulle reste dans le coin)")
+        b._back()
+        check(b.status.get_text() in (uiw.tr("Dites « Mentor »…"), uiw.tr("Micro coupé"), app.status_text()),
+              f"puis retour au repos ({b.status.get_text()})")
+        from mentor.ui import x11
+        pos = x11.position(b)
+        if pos is not None:
+            area = x11.workarea(b)
+            check(abs(pos[0] + b.get_width() - (area[0] + area[2] - 18)) <= 2, f"bulle en bas à droite {pos}")
+        features.set_enabled("bubble", False)
+        yield Wait(0.1)
+        check(app.bubble is None, "fonctionnalité coupée : plus de bulle")
+        features.set_enabled("bubble", True)
+        yield Wait(0.2)
+        check(app.bubble is not None, "réactivée : la bulle revient")
+        app.show_window()
+        yield Wait(0.2)
+        check(app.bubble is None and win.get_visible(), "fenêtre affichée : la bulle s'en va")
+    finally:
+        tray.bar_present = old
+
+
+@step
 def preferences(win):
     from mentor.ui.preferences import PreferencesWindow
     p = PreferencesWindow(win)
