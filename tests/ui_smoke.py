@@ -149,8 +149,11 @@ def vraie_voix(win):
     check(("SetPower", ("l2", False)) in FAKE_CALLS(),
           f"vraie phrase (espeak-ng) → Vosk → « éteins le chevet » → Euryclée ({app.history[0].heard})")
     check(app.state == "listening" and len(app.lexicon) > 100000, "à l'écoute, vocabulaire du modèle lu")
+    from mentor.backend import commands
     hard = [r.get_title() for r in win.hard_box]
-    check("Xiaomi X20+" in hard, f"nom inaudible signalé ({hard})")
+    want = [n for n, _m in commands.unhearable(app.catalog, app.lexicon)]
+    check(hard == want and "Xiaomi X20+" not in hard,
+          f"noms inaudibles = ceux du modèle (« X20 » se dit « x vingt ») : {hard}")
 
 
 @step

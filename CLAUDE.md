@@ -41,7 +41,11 @@ directement. Nom : Mentor, dont Athéna prend les traits pour guider Télémaque
   « scène X » ; appareil (tous les mots importants, sinon une partie sans ambiguïté, une touche nommée l'emporte) +
   dernier verbe dit / nombre (luminosité) ; onglet (« éteins tout » = LUMIÈRES seulement : la prise du portable de
   Tof gère sa charge) ; « lance X » = scène. `NotUnderstood(code)` → message en clair (`app.reason_text`).
-  `unhearable` : noms dont un mot manque au modèle (« Xiaomi X20+ » : « x20 »).
+  `unhearable` : noms dont un mot manque au modèle. Chiffres des noms dits en mots (vu chez Tof : « Lampe 2 »,
+  « SM1 », « CH3 », « X20 » — Vosk ne connaît que des mots) : `words_of` → « lampe deux », « sm un », « x vingt » ;
+  la partie lettres d'un code (« sm », « ch ») reste signalée. Le nombre d'une luminosité est cherché HORS des mots
+  du nom (« allume la lampe deux » ≠ 2 %) ; « un » / « une » ne sont plus des mots de liaison (« Lampe 1 »).
+  Journal de Kaldi au niveau -2 (erreurs) : à -1, un avertissement par morceau de grammaire contenant un mot inconnu.
 - `backend/listener.py` : file de son → fil → Vosk (fin d'énoncé = silence). « mentor » (confiance ≥ seuil :
   strict 0,8 / normal 0,6 / souple 0,45) suivi d'autre chose → « command » ; seul → « wake » et attente `follow_s` ;
   sans « mentor » : rien. Événements DEPUIS LE FIL (l'appli repasse par idle_add). `flush` (tests) attend la fin du

@@ -23,7 +23,7 @@ from dataclasses import dataclass, field
 from typing import Optional
 
 WAKE = "mentor"
-LINKS = {"le", "la", "les", "l'", "du", "de", "des", "d'", "un", "une", "mon", "ma", "mes", "au", "aux", "à", "a",
+LINKS = {"le", "la", "les", "l'", "du", "de", "des", "d'", "mon", "ma", "mes", "au", "aux", "à", "a",
          "et", "en", "sur", "dans", "pour", "cent", "s'il", "te", "plaît", "plait", "merci", "stp", "vous", "tu",
          "moi", "s'", "il", "lui", "pièce", "pièces"}
 ON = {"allume", "allumer", "allumez", "active", "activer", "activez", "rallume", "rallumer", "démarre", "ouvre"}
@@ -58,7 +58,13 @@ def words_of(name: str, lexicon: Optional[set] = None) -> list[str]:
     """Mots d'un nom tels que Vosk peut les rendre : minuscules, accents gardés ; « Entrée / porche » → entrée,
     porche ; un mot composé absent du vocabulaire est coupé (« l'entrée » → l', entrée)."""
     out = []
+    toks = []
     for tok in re.findall(r"[^\W_]+(?:['’-][^\W_]+)*'?", (name or "").lower().replace("’", "'")):
+        # chiffres dits en mots (vu chez Tof : « Lampe 2 », « SM1 », « CH3 » — Vosk ne connaît que des mots) :
+        # « 2 » → deux, « ch3 » → ch + trois (la partie lettres reste signalée comme inaudible)
+        for part in re.findall(r"\d+|[^\d]+", tok):
+            toks.append(french_number(int(part)) if part.isdigit() and int(part) <= 100 else part)
+    for tok in toks:
         if lexicon is None or tok in lexicon or not re.search(r"['-]", tok):
             out.append(tok)
             continue
@@ -364,6 +370,9 @@ def parse(text: str, catalog: Catalog) -> Command:
     if devices:
         t = _one(devices, "device")
         on = _last_verb(said)
+        # le nombre dit HORS du nom (« allume la lampe deux » n'est pas une luminosité de 2 %)
+        name = [fold(base(w)) for w in t.words for w in w.split("-")]
+        number = parse_number([w for w in said if not all(fold(base(p)) in name for p in w.split("-"))])
         if number is not None and t.dimmable and on is not False:
             if number == 0:
                 return Command("power", t.id, on=False, label=t.name)

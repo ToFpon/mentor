@@ -85,6 +85,26 @@ class ParseTest(unittest.TestCase):
                 p(text)
             self.assertEqual(e.exception.code, code, text)
 
+    def test_digits_in_names(self):
+        """Vu chez Tof : « Lampe 1 », « Lampe 2 », « SM1 »… Vosk ne connaît pas « 2 »."""
+        d = {"devices": [{"id": "a", "name": "Lampe 1", "tab": "lights", "brightness": 50},
+                         {"id": "b", "name": "Lampe 2", "tab": "lights", "brightness": 50},
+                         {"id": "c", "name": "Prise SM3", "tab": "plugs"}]}
+        cat = c.Catalog.from_describe(d)
+        self.assertEqual(cat.devices[1].words, ["lampe", "deux"])
+        self.assertEqual(cat.devices[2].words, ["prise", "sm", "trois"])
+        cmd = c.parse("allume la lampe deux", cat)
+        self.assertEqual((cmd.action, cmd.target, cmd.on), ("power", "b", True))
+        self.assertEqual(c.parse("éteins la lampe un", cat).target, "a")
+        cmd = c.parse("mets la lampe deux à cinquante pour cent", cat)
+        self.assertEqual((cmd.action, cmd.target, cmd.value), ("brightness", "b", 50))
+        with self.assertRaises(c.NotUnderstood) as e:
+            c.parse("allume la lampe", cat)
+        self.assertEqual(e.exception.code, "ambiguous")
+        self.assertIn("allume la lampe deux", c.grammar(cat))
+        lexicon = c.vocabulary(cat) - {"sm"}
+        self.assertEqual(c.unhearable(cat, lexicon), [("Prise SM3", ["sm"])])
+
     def test_only_controllable(self):
         with self.assertRaises(c.NotUnderstood):
             p("éteins la fenêtre")                                       # un capteur ne se commande pas

@@ -125,7 +125,9 @@ class Vosk:
             getattr(lib, name).argtypes = [ctypes.c_void_p]
         lib.vosk_recognizer_reset.argtypes = [ctypes.c_void_p]
         lib.vosk_recognizer_free.argtypes = [ctypes.c_void_p]
-        lib.vosk_set_log_level(-1)               # pas de journal de Kaldi sur la sortie d'erreur
+        # -2 : erreurs seulement. Vu chez Tof : à -1, Kaldi écrivait un avertissement par morceau de grammaire contenant
+        # un mot inconnu du modèle (« sm1 », « 2 »…), des centaines de lignes à chaque grammaire
+        lib.vosk_set_log_level(-2)
         self.lib = lib
 
     def model(self, path: str) -> "Model":
