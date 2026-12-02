@@ -51,7 +51,10 @@ directement. Nom : Mentor, dont Athéna prend les traits pour guider Télémaque
   passe » ; « Menthe or » d'espeak : mentor à 0,34 ; la grammaire fermée filtre déjà la télé) suivi d'autre chose → « command » ; seul → « wake » et attente `follow_s` ;
   sans « mentor » : rien. Chaque phrase → « heard » (texte, confiance de « mentor ») : ligne « Entendu : … » sous
   l'état de la fenêtre (avec « « Mentor » pas assez sûr (34 %) »). `MENTOR_DEBUG=1` : chaque phrase et la confiance
-  de chaque mot sur la sortie d'erreur ; une exception dans le fil devient un « error » (plus de fil mort en silence).
+  de chaque mot sur la sortie d'erreur, avec la crête du micro, le gain et la dernière phrase enregistrée dans
+  ~/.cache/mentor/derniere-phrase.wav (vu chez Tof : « entendu : — » à chaque phrase = Vosk ne reconnaît AUCUN mot,
+  son inutilisable ; Vosk tient pourtant une voix à 0,017 de crête). Gain automatique (`_amplify`, ×20 au plus,
+  d'après la plus forte crête des 3 dernières secondes) ; une exception dans le fil devient un « error » (plus de fil mort en silence).
   Événements DEPUIS LE FIL (l'appli repasse par idle_add). `flush` (tests) attend la fin du
   traitement (`_busy`) : sinon un énoncé arrivait au moment du suivant.
 - `backend/audio.py` : GStreamer `pulsesrc client-name=Mentor ! … S16LE mono 16 kHz ! appsink`, morceaux de 0,1 s,

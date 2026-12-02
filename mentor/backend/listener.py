@@ -10,6 +10,7 @@ l'application les repasse dans la boucle GLib.
 
 from __future__ import annotations
 
+import array
 import os
 import queue
 import sys
@@ -23,6 +24,25 @@ from .vosk import Vosk, VoskError
 
 CHUNK_S = 0.1
 DEBUG = bool(os.environ.get("MENTOR_DEBUG"))
+
+
+MAX_GAIN = 20.0
+TARGET_PEAK = 0.4
+
+
+def save_wav(path: str, pcm: bytes):
+    import wave
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with wave.open(path, "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(16000)
+        w.writeframes(pcm)
+
+
+def debug_wav() -> str:
+    from gi.repository import GLib
+    return os.path.join(GLib.get_user_cache_dir(), "mentor", "derniere-phrase.wav")
 
 
 def debug(*parts):
@@ -45,6 +65,10 @@ class Listener:
         self._thread: Optional[threading.Thread] = None
         self._busy = False
         self.ready = False
+        self._peaks: list = []                  # crêtes des derniers morceaux (gain automatique)
+        self.gain = 1.0
+        self._utt_peak = 0.0                    # diagnostic : crête et son de la phrase en cours
+        self._utt_pcm = bytearray()
 
     # --- depuis les autres fils
     def start(self):
@@ -108,6 +132,7 @@ class Listener:
                     self._busy = False
                     continue
                 try:
+                    pcm = self._amplify(pcm)
                     if rec.accept(pcm):
                         self._utterance(*rec.result())
                 except Exception:                    # noqa: BLE001 — jamais un fil d'écoute mort en silence
@@ -119,6 +144,26 @@ class Listener:
         finally:
             model.free()
 
+    def _amplify(self, pcm: bytes) -> bytes:
+        """Gain automatique : un micro trop faible (vu chez Tof : Vosk ne reconnaissait AUCUN mot, « entendu : — »)
+        est remonté jusqu'à ×20, d'après la plus forte crête des 3 dernières secondes."""
+        a = array.array("h")
+        a.frombytes(pcm[: len(pcm) // 2 * 2])
+        peak = max((abs(x) for x in a), default=0) / 32768
+        self._peaks.append(peak)
+        del self._peaks[:-30]
+        loud = max(self._peaks)
+        self.gain = 1.0 if loud < 0.0005 else max(1.0, min(MAX_GAIN, TARGET_PEAK / loud))
+        if self.gain > 1.05:
+            g = self.gain
+            a = array.array("h", (max(-32768, min(32767, int(x * g))) for x in a))
+            pcm = a.tobytes()
+        self._utt_peak = max(self._utt_peak, peak)
+        if DEBUG:
+            self._utt_pcm += pcm
+            del self._utt_pcm[:-16000 * 2 * 15]       # 15 s au plus
+        return pcm
+
     def flush(self, timeout: float = 10.0):
         """Tests : attendre que tout le son reçu soit traité."""
         end = time.monotonic() + timeout
@@ -127,7 +172,14 @@ class Listener:
 
     def _utterance(self, text: str, words: list):
         tokens = [w for w in text.split() if w]
-        debug("entendu :", " ".join(f"{w}({c:.2f})" for w, c in words) or text or "—")
+        if DEBUG:
+            debug("entendu :", " ".join(f"{w}({c:.2f})" for w, c in words) or text or "—",
+                  f"| crête du micro {self._utt_peak:.4f}, gain ×{self.gain:.1f}, "
+                  f"{len(self._utt_pcm) / 32000:.1f} s → {debug_wav()}")
+            if self._utt_pcm:
+                save_wav(debug_wav(), bytes(self._utt_pcm))
+            self._utt_pcm = bytearray()
+        self._utt_peak = 0.0
         if not tokens or tokens == ["[unk]"]:
             return
         conf = max((c for w, c in words if w == commands.WAKE), default=0.0)
