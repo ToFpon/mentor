@@ -10,8 +10,11 @@ l'application les repasse dans la boucle GLib.
 
 from __future__ import annotations
 
+import os
 import queue
+import sys
 import threading
+import traceback
 import time
 from typing import Callable, Optional
 
@@ -19,6 +22,12 @@ from . import commands
 from .vosk import Vosk, VoskError
 
 CHUNK_S = 0.1
+DEBUG = bool(os.environ.get("MENTOR_DEBUG"))
+
+
+def debug(*parts):
+    if DEBUG:
+        print("[mentor]", *parts, file=sys.stderr, flush=True)
 
 
 class Listener:
@@ -81,7 +90,12 @@ class Listener:
                     if rec is not None:
                         rec.free()
                     current = self._words
-                    rec = model.recognizer(current)
+                    try:
+                        rec = model.recognizer(current)
+                        debug(f"grammaire : {len(current)} morceaux")
+                    except VoskError as e:
+                        rec = None
+                        self.on_event("error", f"grammaire refusée par Vosk : {e}")
                 try:
                     pcm = self._q.get(timeout=0.2)
                     self._busy = True
@@ -93,8 +107,12 @@ class Listener:
                 if pcm is None or rec is None:
                     self._busy = False
                     continue
-                if rec.accept(pcm):
-                    self._utterance(*rec.result())
+                try:
+                    if rec.accept(pcm):
+                        self._utterance(*rec.result())
+                except Exception:                    # noqa: BLE001 — jamais un fil d'écoute mort en silence
+                    debug(traceback.format_exc())
+                    self.on_event("error", traceback.format_exc(limit=1).strip().splitlines()[-1])
                 self._busy = not self._q.empty()
             if rec is not None:
                 rec.free()
@@ -109,9 +127,11 @@ class Listener:
 
     def _utterance(self, text: str, words: list):
         tokens = [w for w in text.split() if w]
+        debug("entendu :", " ".join(f"{w}({c:.2f})" for w, c in words) or text or "—")
         if not tokens or tokens == ["[unk]"]:
             return
         conf = max((c for w, c in words if w == commands.WAKE), default=0.0)
+        self.on_event("heard", (text, conf if commands.WAKE in tokens else None))
         if commands.WAKE in tokens and conf >= self.threshold:
             last = len(tokens) - 1 - tokens[::-1].index(commands.WAKE)
             rest = [w for w in tokens[last + 1:] if w != "[unk]"]

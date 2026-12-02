@@ -232,6 +232,13 @@ class RealRecognitionTest(unittest.TestCase):
         ev = self.say("Bonjour tout le monde, il fait beau aujourd'hui dans le salon")
         self.assertFalse([e for e in ev if e[0] in ("command", "wake")], ev)
 
+    def test_heard_is_reported(self):
+        """Vu chez Tof : « rien ne se passe » — chaque phrase entendue est annoncée, avec la confiance de
+        « mentor »."""
+        ev = self.say("Mentor, allume le chevet")
+        heard = [d for k, d in ev if k == "heard"]
+        self.assertTrue(heard and "chevet" in heard[0][0] and heard[0][1] is not None, ev)
+
 
 if __name__ == "__main__":
     unittest.main()

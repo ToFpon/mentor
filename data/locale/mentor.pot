@@ -7,119 +7,119 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: mentor/app.py:55 mentor/app.py:50
+#: mentor/app.py:58 mentor/app.py:53
 msgid "Je n'ai pas compris"
 msgstr ""
 
-#: mentor/app.py:450
+#: mentor/app.py:457
 msgid "À l'écoute de « Mentor »"
 msgstr ""
 
-#: mentor/app.py:65
+#: mentor/app.py:68
 msgid "Démarrer sans fenêtre, dans la barre du haut"
 msgstr ""
 
-#: mentor/app.py:441
+#: mentor/app.py:448
 msgid "Moteur de reconnaissance à installer"
 msgstr ""
 
-#: mentor/app.py:443
+#: mentor/app.py:450
 msgid "Préparation…"
 msgstr ""
 
-#: mentor/app.py:445
+#: mentor/app.py:452
 msgid "Micro indisponible"
 msgstr ""
 
-#: mentor/app.py:447
+#: mentor/app.py:454
 msgid "Micro coupé"
 msgstr ""
 
-#: mentor/app.py:449
+#: mentor/app.py:456
 msgid "J'écoute votre commande…"
 msgstr ""
 
-#: mentor/app.py:484
+#: mentor/app.py:491
 msgid "Reconnaissance vocale"
 msgstr ""
 
-#: mentor/app.py:487
+#: mentor/app.py:494
 msgid "Remerciements"
 msgstr ""
 
-#: mentor/app.py:49
+#: mentor/app.py:52
 msgid "Je n'ai entendu que « Mentor »"
 msgstr ""
 
-#: mentor/app.py:54
+#: mentor/app.py:57
 msgid "Je ne connais pas cette scène"
 msgstr ""
 
-#: mentor/app.py:150
+#: mentor/app.py:154
 msgid "Mentor se lancera à l'ouverture de session (Préférences pour changer)"
 msgstr ""
 
-#: mentor/app.py:344
+#: mentor/app.py:351
 msgid "Pas de bus de session"
 msgstr ""
 
-#: mentor/app.py:356
+#: mentor/app.py:363
 msgid "Aucun appareil à commander"
 msgstr ""
 
-#: mentor/app.py:363
+#: mentor/app.py:370
 msgid "Euryclée n'est pas lancée"
 msgstr ""
 
-#: mentor/app.py:372
+#: mentor/app.py:379
 msgid "Euryclée ne répond pas"
 msgstr ""
 
-#: mentor/app.py:482
+#: mentor/app.py:489
 msgid "Votre maison à la voix, sans Internet"
 msgstr ""
 
-#: mentor/app.py:231
+#: mentor/app.py:235
 msgid "Micro introuvable"
 msgstr ""
 
-#: mentor/app.py:462
+#: mentor/app.py:469
 msgid "Afficher Mentor"
 msgstr ""
 
-#: mentor/app.py:463 mentor/ui/window.py:61
+#: mentor/app.py:470 mentor/ui/window.py:61
 msgid "Quitter"
 msgstr ""
 
-#: mentor/app.py:51
+#: mentor/app.py:54
 msgid "Lequel ? {0}"
 msgstr ""
 
-#: mentor/app.py:52
+#: mentor/app.py:55
 msgid "Allumer ou éteindre « {0} » ?"
 msgstr ""
 
-#: mentor/app.py:53
+#: mentor/app.py:56
 msgid "« {0} » ne règle pas sa luminosité"
 msgstr ""
 
-#: mentor/app.py:357
+#: mentor/app.py:364
 msgid "{n} appareil allumé"
 msgid_plural "{n} appareils allumés"
 msgstr[0] ""
 msgstr[1] ""
 
-#: mentor/app.py:358
+#: mentor/app.py:365
 msgid "{n} appareil éteint"
 msgid_plural "{n} appareils éteints"
 msgstr[0] ""
 msgstr[1] ""
 
-#: mentor/app.py:461
+#: mentor/app.py:468
 msgid "Rouvrir le micro"
 msgstr ""
 
-#: mentor/app.py:461
+#: mentor/app.py:468
 msgid "Couper le micro"
 msgstr ""
 
@@ -160,14 +160,14 @@ msgid "Mot d'activation"
 msgstr ""
 
 #: mentor/ui/preferences.py:77
-msgid "Strict : moins de déclenchements par erreur (télévision) ; souple : « Mentor » entendu même de loin"
-msgstr ""
-
-#: mentor/ui/preferences.py:80
-msgid "Attente après « Mentor » seul"
+msgid "Strict : moins de déclenchements par erreur (télévision) ; souple : « Mentor » entendu même de loin. La ligne « Entendu » de la fenêtre aide à choisir"
 msgstr ""
 
 #: mentor/ui/preferences.py:81
+msgid "Attente après « Mentor » seul"
+msgstr ""
+
+#: mentor/ui/preferences.py:82
 msgid "En secondes : le temps de dire la commande"
 msgstr ""
 
@@ -235,23 +235,23 @@ msgstr ""
 msgid "Souple"
 msgstr ""
 
-#: mentor/ui/preferences.py:86
+#: mentor/ui/preferences.py:87
 msgid "Moteur de reconnaissance"
 msgstr ""
 
-#: mentor/ui/preferences.py:89
+#: mentor/ui/preferences.py:90
 msgid "Dossier"
 msgstr ""
 
-#: mentor/ui/preferences.py:96
+#: mentor/ui/preferences.py:97
 msgid "Fonctionnalités"
 msgstr ""
 
-#: mentor/ui/preferences.py:98
+#: mentor/ui/preferences.py:99
 msgid "Chaque fonctionnalité s'active ou se coupe tout de suite, sans redémarrer Mentor"
 msgstr ""
 
-#: mentor/ui/preferences.py:87
+#: mentor/ui/preferences.py:88
 msgid "Vosk {v} et le petit modèle français : tout se passe sur cet ordinateur, rien ne part sur Internet"
 msgstr ""
 
@@ -267,7 +267,7 @@ msgstr ""
 msgid "À propos de Mentor"
 msgstr ""
 
-#: mentor/ui/window.py:201
+#: mentor/ui/window.py:208
 msgid "Euryclée n'est pas lancée : Mentor ne peut rien commander"
 msgstr ""
 
@@ -283,51 +283,59 @@ msgstr ""
 msgid "Télécharger et installer"
 msgstr ""
 
-#: mentor/ui/window.py:131
+#: mentor/ui/window.py:136
 msgid "Essayer au clavier"
 msgstr ""
 
-#: mentor/ui/window.py:132
+#: mentor/ui/window.py:137
 msgid "Sans micro : tapez ce que vous diriez après « Mentor »"
 msgstr ""
 
-#: mentor/ui/window.py:133
+#: mentor/ui/window.py:138
 msgid "Commande"
 msgstr ""
 
-#: mentor/ui/window.py:139
+#: mentor/ui/window.py:144
 msgid "Dernières commandes"
 msgstr ""
 
-#: mentor/ui/window.py:144
+#: mentor/ui/window.py:149
 msgid "À dire"
 msgstr ""
 
-#: mentor/ui/window.py:145
+#: mentor/ui/window.py:150
 msgid "Avec vos appareils (ceux d'Euryclée)"
 msgstr ""
 
-#: mentor/ui/window.py:151
+#: mentor/ui/window.py:156
 msgid "Noms que Mentor ne peut pas entendre"
 msgstr ""
 
-#: mentor/ui/window.py:152
+#: mentor/ui/window.py:157
 msgid "Ces mots manquent au modèle français : renommez ces appareils dans Euryclée (un nom simple, en français) pour pouvoir les commander à la voix"
 msgstr ""
 
-#: mentor/ui/window.py:176
+#: mentor/ui/window.py:183
 msgid "Rouvrir le micro (Ctrl+M)"
 msgstr ""
 
-#: mentor/ui/window.py:176
+#: mentor/ui/window.py:183
 msgid "Couper le micro (Ctrl+M)"
 msgstr ""
 
-#: mentor/ui/window.py:182
+#: mentor/ui/window.py:189
 msgid "Mentor n'écoute plus rien jusqu'à ce que vous rouvriez le micro"
 msgstr ""
 
-#: mentor/ui/window.py:255
+#: mentor/ui/window.py:217
+msgid "Entendu : « {0} »"
+msgstr ""
+
+#: mentor/ui/window.py:220
+msgid "pas de « Mentor »"
+msgstr ""
+
+#: mentor/ui/window.py:277
 msgid "Euryclée n'est pas installée"
 msgstr ""
 
@@ -355,7 +363,7 @@ msgstr ""
 msgid "Menu principal"
 msgstr ""
 
-#: mentor/ui/window.py:184
+#: mentor/ui/window.py:191
 msgid "Dites par exemple « allume le chevet »"
 msgstr ""
 
@@ -367,16 +375,20 @@ msgstr ""
 msgid "Processeur non pris en charge par Vosk : {0}"
 msgstr ""
 
-#: mentor/ui/window.py:186
+#: mentor/ui/window.py:193
 msgid "Dites « Mentor », puis votre commande"
 msgstr ""
 
-#: mentor/ui/window.py:225
+#: mentor/ui/window.py:247
 msgid "Mot inconnu : {0}"
 msgid_plural "Mots inconnus : {0}"
 msgstr[0] ""
 msgstr[1] ""
 
-#: mentor/ui/window.py:271
+#: mentor/ui/window.py:222
+msgid "« Mentor » pas assez sûr ({0} %)"
+msgstr ""
+
+#: mentor/ui/window.py:293
 msgid "Échec : {0}"
 msgstr ""

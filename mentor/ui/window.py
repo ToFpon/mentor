@@ -126,6 +126,11 @@ class MainWindow(Adw.ApplicationWindow):
         self.level_bar.remove_offset_value(Gtk.LEVEL_BAR_OFFSET_HIGH)
         self.level_bar.remove_offset_value(Gtk.LEVEL_BAR_OFFSET_FULL)
         head.append(self.level_bar)
+        # ce que Vosk a entendu, même quand rien ne se passe (vu chez Tof : « rien ne se passe », impossible de savoir
+        # pourquoi) : la phrase, et la confiance de « mentor » quand elle était trop basse
+        self.heard_label = Gtk.Label(css_classes=["dim-label", "caption"], wrap=True, justify=Gtk.Justification.CENTER,
+                                     selectable=True, visible=False, max_width_chars=60)
+        head.append(self.heard_label)
         body.append(head)
 
         try_group = Adw.PreferencesGroup(title=tr("Essayer au clavier"),
@@ -160,6 +165,8 @@ class MainWindow(Adw.ApplicationWindow):
     def _event(self, kind: str):
         if kind in ("state", "wake", "euryclee"):
             self.sync()
+        if kind == "heard":
+            self.sync_heard()
         if kind == "catalog":
             self.fill_catalog()
         if kind == "history":
@@ -200,6 +207,21 @@ class MainWindow(Adw.ApplicationWindow):
         present = app.euryclee is not None and app.euryclee.present
         self.banner.set_title(tr("Euryclée n'est pas lancée : Mentor ne peut rien commander"))
         self.banner.set_revealed(not present and app.state != "install")
+
+    def sync_heard(self):
+        h = self.app.heard
+        if not h:
+            self.heard_label.set_visible(False)
+            return
+        text, conf = h
+        line = tr("Entendu : « {0} »").format(text)
+        threshold = self.app.listener.threshold if self.app.listener is not None else 0
+        if conf is None:
+            line += " — " + tr("pas de « Mentor »")
+        elif conf < threshold:
+            line += " — " + tr("« Mentor » pas assez sûr ({0} %)").format(round(conf * 100))
+        self.heard_label.set_label(line)
+        self.heard_label.set_visible(True)
 
     def _tick_level(self):
         if self.get_visible():

@@ -29,7 +29,10 @@ from .i18n import tr  # noqa: E402
 from .settings import settings  # noqa: E402
 
 DATA_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data")
-THRESHOLDS = {"strict": 0.8, "normal": 0.6, "loose": 0.45}
+# confiance demandée pour « mentor ». Vu chez Tof : à 0,6, une vraie voix n'était JAMAIS prise (rien ne se passait) ;
+# « Menthe or » dit par espeak : « mentor rallume chevet », mentor à 0,34. La grammaire fermée filtre déjà le reste
+# (la télé donne surtout « [unk] »).
+THRESHOLDS = {"strict": 0.55, "normal": 0.3, "loose": 0.15}
 DESCRIBE_EVERY_S = 300
 WAIT_EURYCLEE_S = 15
 HISTORY = 30
@@ -77,6 +80,7 @@ class MentorApp(Adw.Application):
         self.history: list[Entry] = []
         self.level = 0.0
         self.awake = False
+        self.heard = None                   # (texte, confiance de « mentor » ou None) : dernière phrase entendue
         self.euryclee = None
         self._pending = None                # (commande, texte entendu, échéance) en attente d'Euryclée
         self._notifier = None
@@ -210,7 +214,7 @@ class MentorApp(Adw.Application):
     def _loaded(self, path: str, words: set):
         from .backend.listener import Listener
         self.lexicon = words
-        self.listener = Listener(path, self._post, threshold=THRESHOLDS.get(settings["sensitivity"], 0.6),
+        self.listener = Listener(path, self._post, threshold=THRESHOLDS.get(settings["sensitivity"], 0.3),
                                  follow_s=float(settings["follow_s"]))
         self.listener.muted = settings["muted"]
         self._apply_grammar()
@@ -287,6 +291,9 @@ class MentorApp(Adw.Application):
             self.emit("wake")
         elif kind == "command":
             self.run_command(data)
+        elif kind == "heard":
+            self.heard = data
+            self.emit("heard")
 
     def _apply_grammar(self):
         if self.listener is not None:
@@ -421,7 +428,7 @@ class MentorApp(Adw.Application):
         elif key == "microphone" and self.listener is not None and self.listener.ready:
             self._start_mic()
         elif key in ("sensitivity", "follow_s") and self.listener is not None:
-            self.listener.threshold = THRESHOLDS.get(settings["sensitivity"], 0.6)
+            self.listener.threshold = THRESHOLDS.get(settings["sensitivity"], 0.3)
             self.listener.follow_s = float(settings["follow_s"])
 
     def _sync_tray(self):

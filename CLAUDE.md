@@ -47,8 +47,12 @@ directement. Nom : Mentor, dont Athéna prend les traits pour guider Télémaque
   du nom (« allume la lampe deux » ≠ 2 %) ; « un » / « une » ne sont plus des mots de liaison (« Lampe 1 »).
   Journal de Kaldi au niveau -2 (erreurs) : à -1, un avertissement par morceau de grammaire contenant un mot inconnu.
 - `backend/listener.py` : file de son → fil → Vosk (fin d'énoncé = silence). « mentor » (confiance ≥ seuil :
-  strict 0,8 / normal 0,6 / souple 0,45) suivi d'autre chose → « command » ; seul → « wake » et attente `follow_s` ;
-  sans « mentor » : rien. Événements DEPUIS LE FIL (l'appli repasse par idle_add). `flush` (tests) attend la fin du
+  strict 0,55 / normal 0,3 / souple 0,15 — vu chez Tof : à 0,6, sa vraie voix n'était JAMAIS prise, « rien ne se
+  passe » ; « Menthe or » d'espeak : mentor à 0,34 ; la grammaire fermée filtre déjà la télé) suivi d'autre chose → « command » ; seul → « wake » et attente `follow_s` ;
+  sans « mentor » : rien. Chaque phrase → « heard » (texte, confiance de « mentor ») : ligne « Entendu : … » sous
+  l'état de la fenêtre (avec « « Mentor » pas assez sûr (34 %) »). `MENTOR_DEBUG=1` : chaque phrase et la confiance
+  de chaque mot sur la sortie d'erreur ; une exception dans le fil devient un « error » (plus de fil mort en silence).
+  Événements DEPUIS LE FIL (l'appli repasse par idle_add). `flush` (tests) attend la fin du
   traitement (`_busy`) : sinon un énoncé arrivait au moment du suivant.
 - `backend/audio.py` : GStreamer `pulsesrc client-name=Mentor ! … S16LE mono 16 kHz ! appsink`, morceaux de 0,1 s,
   niveau ; `MENTOR_AUDIO_FILE` = un fichier à la place du micro (tests, captures ; silence ajouté à la fin).

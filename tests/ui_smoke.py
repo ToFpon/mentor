@@ -149,6 +149,8 @@ def vraie_voix(win):
     check(("SetPower", ("l2", False)) in FAKE_CALLS(),
           f"vraie phrase (espeak-ng) → Vosk → « éteins le chevet » → Euryclée ({app.history[0].heard})")
     check(app.state == "listening" and len(app.lexicon) > 100000, "à l'écoute, vocabulaire du modèle lu")
+    check(win.heard_label.get_visible() and "éteins le chevet" in win.heard_label.get_label(),
+          f"ce que Vosk a entendu est montré ({win.heard_label.get_label()})")
     from mentor.backend import commands
     hard = [r.get_title() for r in win.hard_box]
     want = [n for n, _m in commands.unhearable(app.catalog, app.lexicon)]
@@ -197,7 +199,7 @@ def preferences(win):
     yield Wait(0.4)
     p.sensitivity_row.set_selected(0)
     yield Wait(0.1)
-    check(settings["sensitivity"] == "strict" and (app.listener is None or app.listener.threshold == 0.8),
+    check(settings["sensitivity"] == "strict" and (app.listener is None or app.listener.threshold == 0.55),
           "sensibilité « Strict » appliquée tout de suite")
     p.close()
     app.activate_action("about", None)
