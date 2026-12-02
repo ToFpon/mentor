@@ -261,7 +261,13 @@ class MainWindow(Adw.ApplicationWindow):
             row.add_suffix(Gtk.Label(label=time.strftime("%H:%M", time.localtime(e.when)),
                                      css_classes=["dim-label", "caption", "numeric"]))
             self.history_box.append(row)
-        self.history_group.set_visible(bool(self.app.history))
+        if not self.app.history:                     # toujours visible : vu chez Tof, cachée tant qu'elle était vide,
+            row = Adw.ActionRow()                    # personne ne savait où la chercher
+            row.set_use_markup(False)
+            row.set_title(tr("Aucune commande pour l'instant"))
+            row.set_subtitle(tr("Ce que vous dites après « Mentor » s'affichera ici, réussi ou non"))
+            row.add_css_class("dim-label")
+            self.history_box.append(row)
 
     # ------------------------------------------------ actions
     def _typed(self):

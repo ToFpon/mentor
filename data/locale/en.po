@@ -366,7 +366,15 @@ msgstr "Heard: “{0}”"
 msgid "pas de « Mentor »"
 msgstr "no “Mentor”"
 
-#: mentor/ui/window.py:277
+#: mentor/ui/window.py:267
+msgid "Aucune commande pour l'instant"
+msgstr "No command yet"
+
+#: mentor/ui/window.py:268
+msgid "Ce que vous dites après « Mentor » s'affichera ici, réussi ou non"
+msgstr "What you say after “Mentor” will show here, done or not"
+
+#: mentor/ui/window.py:283
 msgid "Euryclée n'est pas installée"
 msgstr "Euryclée is not installed"
 
@@ -426,6 +434,6 @@ msgstr[1] "Unknown words: {0}"
 msgid "« Mentor » pas assez sûr ({0} %)"
 msgstr "“Mentor” not sure enough ({0} %)"
 
-#: mentor/ui/window.py:293
+#: mentor/ui/window.py:299
 msgid "Échec : {0}"
 msgstr "Failed: {0}"

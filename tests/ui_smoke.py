@@ -97,6 +97,12 @@ def installation(win):
 
 
 @step
+def historique_vide(win):
+    check(win.history_group.get_visible() and len(list(win.history_box)) == 1, "historique vide : visible, avec un mot")
+    yield Wait(0.05)
+
+
+@step
 def euryclee_absente(win):
     check(win.banner.get_revealed(), "Euryclée absente : bandeau « Lancer Euryclée »")
     os.environ["MENTOR_EURYCLEE_CMD"] = f"{sys.executable} {os.path.join(HERE, 'fake_euryclee.py')}"
