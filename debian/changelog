@@ -1,3 +1,10 @@
+mentor (0.2.1~noble1) noble; urgency=medium
+
+  * Bulle d'écoute aux couleurs du thème (fond des vues, comme la barre du
+    plein écran de Nausicaa).
+
+ -- Tof <nourpon@gmail.com>  Thu, 03 Dec 2026 10:18:43 +0000
+
 mentor (0.2.0~noble1) noble; urgency=medium
 
   * Bulle d'écoute : petite bulle translucide en bas à droite de l'écran
