@@ -95,7 +95,8 @@ directement. Nom : Mentor, dont Athéna prend les traits pour guider Télémaque
   FIN de la phrase, elle serait arrivée en retard. `Wave` : trois sinusoïdes en couleur d'accent, enveloppe en
   cloche, amplitude lissée d'après `app.level` (tick callback) ; dessous l'état (« Dites « Mentor »… », « À
   l'écoute… » dès l'événement « mentor » du Listener), la commande (« heard »), puis « ✓ / ✗ message » 6 s.
-  Translucide (`alpha(@window_bg_color, 0.72)`, base.css), hauteur FIXE (ligne de détail jamais cachée : sinon elle
+  Fond comme la barre du plein écran de Nausicaa (demande de Tof) : `alpha(@window_bg_color, 0.72)` + `@view_bg_color`
+  posé dessus, texte `@view_fg_color` (base.css) ; hauteur FIXE (ligne de détail jamais cachée : sinon elle
   grandissait vers le bas, hors du coin). Clic = fenêtre principale. `ui/x11.py` (repris de Nausicaa) : type
   _NET_WM_WINDOW_TYPE_NOTIFICATION + WM_HINTS input faux (au realize ET au map : GTK réécrit WM_HINTS), hors barre
   des tâches, au-dessus ; placée en bas à droite de la zone utile (18 px) après le map, opacité 0 jusque-là (pas de

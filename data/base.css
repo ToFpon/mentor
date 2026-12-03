@@ -20,8 +20,12 @@ window.mentor-bubble-window {
 }
 
 .mentor-bubble {
+  /* comme la barre du plein écran de Nausicaa (validée chez Tof) : fond de fenêtre translucide, couleur des
+     vues du thème posée dessus (chez Tof, view_bg_color = violet à 20 %), texte des vues */
   background-color: alpha(@window_bg_color, 0.72);
-  color: @window_fg_color;
+  background-image: linear-gradient(@view_bg_color, @view_bg_color);
+  color: @view_fg_color;
+  border: 1px solid alpha(currentColor, 0.08);
   border-radius: 18px;
   padding: 8px 16px 10px 16px;
   margin: 6px;
