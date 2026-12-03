@@ -113,6 +113,21 @@ class ParseTest(unittest.TestCase):
         self.assertFalse(c.incomplete("le"))
         self.assertFalse(c.incomplete("éteins toutes les lumières"))
 
+    def test_euryclee_group(self):
+        """Groupe de lumières d'Euryclée (« group:… ») : remplace les scènes Séjour / ambiance faites pour Alexa."""
+        import copy
+        d = copy.deepcopy(DESCRIBE)
+        d["devices"] += [{"id": "group:abc", "name": "Séjour", "tab": "lights", "kind": "group", "brightness": 40},
+                         {"id": "p9", "name": "Plafonnier séjour", "tab": "lights", "brightness": 40}]
+        cat = c.Catalog.from_describe(d)
+        for text, on in (("allume le séjour", True), ("éteins le séjour", False)):
+            cmd = c.parse(text, cat)
+            self.assertEqual((cmd.action, cmd.target, cmd.on), ("power", "group:abc", on), text)
+        cmd = c.parse("mets le séjour à cinquante pour cent", cat)
+        self.assertEqual((cmd.action, cmd.target, cmd.value), ("brightness", "group:abc", 50))
+        self.assertEqual(c.parse("allume le plafonnier séjour", cat).target, "p9")
+        self.assertEqual(c.parse("nettoie le séjour", cat).names, ["Séjour"])     # la pièce de l'aspirateur
+
     def test_only_controllable(self):
         with self.assertRaises(c.NotUnderstood):
             p("éteins la fenêtre")                                       # un capteur ne se commande pas
