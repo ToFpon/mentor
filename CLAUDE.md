@@ -113,9 +113,10 @@ directement. Nom : Mentor, dont Athéna prend les traits pour guider Télémaque
   `AFTER_S` (0,35 s) après : Mentor ne s'entend pas. Jamais « mentor » dans ce qui est dit (« Je n'ai entendu que
   « Mentor » » → « Je n'ai pas entendu la commande »). `app.say` : fonctionnalité `voice`, réglage `voice_mode`
   (always / errors) ; la voix REMPLACE le son de fin (ok / fail), le son de « Mentor » reste. `voice.spoken` : sans
-  guillemets ni ✓ ✗, « % » → « pour cent ». Silence de `LEAD_S` (0,6 s) posé AVANT chaque phrase (`pad_wav`) : vu
+  guillemets ni ✓ ✗, « % » → « pour cent ». Silence posé AVANT chaque phrase (`pad_wav`) : vu
   chez Tof, « Salle de bain allumé » entendu « de bain allumé » (la sortie son, PipeWire / Bluetooth, se réveille au
-  début de la lecture). Limite : la voix est française, une interface en anglais / allemand lui
+  début de la lecture) ; 0,6 s encore « un peu coupé » → `LEAD_S` 1 s, `LEAD_COLD_S` 1,4 s pour la première phrase
+  après `COLD_AFTER_S` (20 s) sans parler. Limite : la voix est française, une interface en anglais / allemand lui
   fait lire de l'anglais / allemand. Testé : `test_voice` (faux serveur, `tests/fake_piper.py`, vrai Piper s'il est
   installé), étape `voix` d'ui_smoke (`MENTOR_PIPER`, `MENTOR_PIPER_VOICE`, `MENTOR_VOICE_SINK=fakesink sync=true`).
 - Bulle d'écoute (fonctionnalité `bubble` = orbe OU bulle, active par défaut, demande de Tof) : `ui/bubble.py`, fenêtre PERMANENTE

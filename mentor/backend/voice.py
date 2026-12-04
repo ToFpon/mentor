@@ -17,6 +17,7 @@ import subprocess
 import tarfile
 import tempfile
 import threading
+import time
 from typing import Callable, Optional
 
 import gi
@@ -42,7 +43,9 @@ VOICE_MB = 89                       # programme + voix, pour le bouton « Instal
 AFTER_S = 0.35                      # écoute rouverte un peu après la fin (écho de la pièce)
 # Silence posé AVANT chaque phrase : vu chez Tof, « Salle de bain allumé » entendu « de bain allumé » — la sortie
 # son (PipeWire, et plus encore un casque Bluetooth) se réveille au début de la lecture et en mange le début.
-LEAD_S = 0.6
+LEAD_S = 1.0                        # 0,6 s : encore « un peu coupé, limite » chez Tof
+LEAD_COLD_S = 1.4                   # première phrase après un silence : la sortie dort plus profondément
+COLD_AFTER_S = 20
 
 
 def piper_dir() -> str:
@@ -180,6 +183,7 @@ class Speaker:
         self._after_id = 0
         self.spoken: list[str] = []                     # dernières phrases (tests, diagnostic)
         self.engine = ""                                 # « piper » ou « espeak-ng » : dernière voix utilisée
+        self._last_end = 0.0                             # fin de la dernière phrase (monotone ; 0 = jamais)
 
     @property
     def speaking(self) -> bool:
@@ -238,7 +242,8 @@ class Speaker:
             if path is None and espeak():
                 path, engine = self._espeak(text), "espeak-ng"
             if path is not None:
-                pad_wav(path)
+                cold = not self._last_end or time.monotonic() - self._last_end > COLD_AFTER_S
+                pad_wav(path, LEAD_COLD_S if cold else LEAD_S)
         except Exception:                                # noqa: BLE001 — une voix qui échoue ne bloque rien
             path = None
         GLib.idle_add(lambda: (self._play(text, path, engine), False)[1])
@@ -298,6 +303,7 @@ class Speaker:
                 os.unlink(path)
             except OSError:
                 pass
+            self._last_end = time.monotonic()
             if self._player is p:
                 self._player = None
                 self._next()
