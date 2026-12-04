@@ -23,7 +23,7 @@ from gi.repository import GLib, Gtk
 from ..i18n import tr
 from . import x11
 
-SIZE = 128                      # px logiques
+SIZE = 85                       # px logiques (128 au départ : un tiers de moins, demande de Tof)
 MARGIN = 18                     # écart avec les bords de la zone utile
 RESULT_S = 3.0                  # vert / rouge, puis retour aux couleurs du thème
 # (décalage de teinte en degrés, fréquence, vitesse, phase, épaisseur relative)
