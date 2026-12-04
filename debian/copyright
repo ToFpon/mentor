@@ -4,7 +4,10 @@ Upstream-Contact: Tof <nourpon@gmail.com>
 Source: https://github.com/ToFpon/mentor
 Comment: Vosk (Alpha Cephei, Apache-2.0) and its French model are NOT shipped:
  Mentor downloads them from their official sites at the user's request and
- checks their SHA-256 checksums.
+ checks their SHA-256 checksums. Same for Piper (Michael Hansen, MIT,
+ https://github.com/rhasspy/piper) and its French voice "siwis"
+ (fr_FR-siwis-medium, trained on the SIWIS French Speech Synthesis Database,
+ University of Edinburgh, CC-BY 4.0).
 
 Files: *
 Copyright: 2026 Tof <nourpon@gmail.com>

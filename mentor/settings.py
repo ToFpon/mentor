@@ -22,6 +22,8 @@ DEFAULTS: dict[str, Any] = {
     "follow_s": 6,                  # secondes d'attente de la commande après « Mentor » seul
     "muted": False,
     "listen_display": "orb",        # en arrière-plan : « orb » (orbe lumineuse) ou « bubble » (bulle d'écoute)                 # micro coupé (retenu d'une session à l'autre)
+    "voice_mode": "always",         # réponse à voix haute : « always » ou « errors » (seulement quand ça rate)
+    "voice_volume": 80,             # volume de la voix, en %
     "autostart_offered": False,     # lancement à l'ouverture de session coché d'office une fois (comme Sirène)
     "features": {},                 # fonctionnalités activées / désactivées (voir features.py)
 }

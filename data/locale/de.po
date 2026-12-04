@@ -12,7 +12,7 @@ msgstr ""
 msgid "Je n'ai pas compris"
 msgstr "Das habe ich nicht verstanden"
 
-#: mentor/app.py:547
+#: mentor/app.py:592
 msgid "À l'écoute de « Mentor »"
 msgstr "Hört auf „Mentor“"
 
@@ -20,35 +20,39 @@ msgstr "Hört auf „Mentor“"
 msgid "Démarrer sans fenêtre, dans la barre du haut"
 msgstr "Ohne Fenster starten, in der oberen Leiste"
 
-#: mentor/app.py:536
+#: mentor/app.py:496
+msgid "Je n'ai pas entendu la commande"
+msgstr "Ich habe den Befehl nicht gehört"
+
+#: mentor/app.py:581
 msgid "Moteur de reconnaissance à installer"
 msgstr "Spracherkennung muss installiert werden"
 
-#: mentor/app.py:538
+#: mentor/app.py:583
 msgid "Préparation…"
 msgstr "Wird vorbereitet…"
 
-#: mentor/app.py:540
+#: mentor/app.py:585
 msgid "Micro indisponible"
 msgstr "Mikrofon nicht verfügbar"
 
-#: mentor/app.py:542 mentor/ui/bubble.py:135
+#: mentor/app.py:587 mentor/ui/bubble.py:135
 msgid "Micro coupé"
 msgstr "Mikrofon aus"
 
-#: mentor/app.py:544
+#: mentor/app.py:589
 msgid "Micro coupé dans le système"
 msgstr "Mikrofon im System stummgeschaltet"
 
-#: mentor/app.py:546
+#: mentor/app.py:591
 msgid "J'écoute votre commande…"
 msgstr "Ich höre Ihren Befehl…"
 
-#: mentor/app.py:582
+#: mentor/app.py:627
 msgid "Reconnaissance vocale"
 msgstr "Spracherkennung"
 
-#: mentor/app.py:585
+#: mentor/app.py:630
 msgid "Remerciements"
 msgstr "Dank"
 
@@ -60,39 +64,39 @@ msgstr "Ich habe nur „Mentor“ gehört"
 msgid "Je ne connais pas cette scène"
 msgstr "Diese Szene kenne ich nicht"
 
-#: mentor/app.py:165
+#: mentor/app.py:166
 msgid "Mentor se lancera à l'ouverture de session (Préférences pour changer)"
 msgstr "Mentor startet bei der Anmeldung (in den Einstellungen änderbar)"
 
-#: mentor/app.py:432
+#: mentor/app.py:435
 msgid "Pas de bus de session"
 msgstr "Kein Sitzungsbus"
 
-#: mentor/app.py:444
+#: mentor/app.py:447
 msgid "Aucun appareil à commander"
 msgstr "Kein Gerät zu steuern"
 
-#: mentor/app.py:451
+#: mentor/app.py:454
 msgid "Euryclée n'est pas lancée"
 msgstr "Euryclée läuft nicht"
 
-#: mentor/app.py:460
+#: mentor/app.py:463
 msgid "Euryclée ne répond pas"
 msgstr "Euryclée antwortet nicht"
 
-#: mentor/app.py:580
+#: mentor/app.py:625
 msgid "Votre maison à la voix, sans Internet"
 msgstr "Ihr Zuhause per Sprache, ohne Internet"
 
-#: mentor/app.py:254
+#: mentor/app.py:257
 msgid "Micro introuvable"
 msgstr "Kein Mikrofon gefunden"
 
-#: mentor/app.py:560
+#: mentor/app.py:605
 msgid "Afficher Mentor"
 msgstr "Mentor anzeigen"
 
-#: mentor/app.py:561 mentor/ui/window.py:61
+#: mentor/app.py:606 mentor/ui/window.py:61
 msgid "Quitter"
 msgstr "Beenden"
 
@@ -108,31 +112,31 @@ msgstr "„{0}“ ein- oder ausschalten?"
 msgid "« {0} » ne règle pas sa luminosité"
 msgstr "„{0}“ kann seine Helligkeit nicht ändern"
 
-#: mentor/app.py:445
+#: mentor/app.py:448
 msgid "{n} appareil allumé"
 msgid_plural "{n} appareils allumés"
 msgstr[0] "{n} Gerät eingeschaltet"
 msgstr[1] "{n} Geräte eingeschaltet"
 
-#: mentor/app.py:446
+#: mentor/app.py:449
 msgid "{n} appareil éteint"
 msgid_plural "{n} appareils éteints"
 msgstr[0] "{n} Gerät ausgeschaltet"
 msgstr[1] "{n} Geräte ausgeschaltet"
 
-#: mentor/app.py:559
+#: mentor/app.py:604
 msgid "Rouvrir le micro"
 msgstr "Mikrofon wieder einschalten"
 
-#: mentor/app.py:559
+#: mentor/app.py:604
 msgid "Couper le micro"
 msgstr "Mikrofon ausschalten"
 
-#: mentor/app.py:321
+#: mentor/app.py:324
 msgid "Commande incomplète : la suite n'est pas venue"
 msgstr "Unvollständiger Befehl: der Rest kam nicht"
 
-#: mentor/app.py:323
+#: mentor/app.py:326
 msgid "« Mentor » entendu, mais pas de commande ensuite"
 msgstr "„Mentor“ gehört, aber danach kein Befehl"
 
@@ -149,29 +153,47 @@ msgstr ""
 "(oder nicht)"
 
 #: mentor/features.py:34
+msgid "Réponse à voix haute"
+msgstr "Gesprochene Antworten"
+
+#: mentor/features.py:35
+msgid ""
+"Mentor dit ce qu'il a fait, ou pourquoi ça n'a pas marché, avec la voix "
+"française « siwis » (Piper, à installer dans Écoute) ; espeak-ng en "
+"attendant"
+msgstr ""
+"Mentor sagt, was er getan hat oder warum es nicht geklappt hat, mit der "
+"französischen Stimme „siwis“ (Piper, unter Zuhören zu installieren); bis "
+"dahin espeak-ng"
+
+#: mentor/features.py:38
 msgid "Notifications"
 msgstr "Benachrichtigungen"
 
-#: mentor/features.py:35
+#: mentor/features.py:39
 msgid "Une notification avec ce que Mentor a compris et fait"
 msgstr "Eine Benachrichtigung darüber, was Mentor verstanden und getan hat"
 
-#: mentor/features.py:37
+#: mentor/features.py:41
 msgid "Orbe ou bulle d'écoute"
 msgstr "Zuhör-Kugel oder -Blase"
 
-#: mentor/features.py:38
+#: mentor/features.py:42
 msgid ""
 "En bas à droite de l'écran quand Mentor est en arrière-plan : une orbe "
 "lumineuse qui s'anime avec votre voix et passe au vert ou au rouge selon le "
 "résultat, ou une bulle avec la commande reçue (choix dans Écoute)"
-msgstr "Unten rechts auf dem Bildschirm, während Mentor im Hintergrund läuft: eine leuchtende Kugel, die mit Ihrer Stimme auflebt und je nach Ergebnis grün oder rot wird, oder eine Blase mit dem empfangenen Befehl (Auswahl unter Zuhören)"
+msgstr ""
+"Unten rechts auf dem Bildschirm, während Mentor im Hintergrund läuft: eine "
+"leuchtende Kugel, die mit Ihrer Stimme auflebt und je nach Ergebnis grün "
+"oder rot wird, oder eine Blase mit dem empfangenen Befehl (Auswahl unter "
+"Zuhören)"
 
-#: mentor/features.py:42
+#: mentor/features.py:46
 msgid "Icône dans la barre du haut"
 msgstr "Symbol in der oberen Leiste"
 
-#: mentor/features.py:43
+#: mentor/features.py:47
 msgid ""
 "Couper ou rouvrir le micro, afficher Mentor, quitter ; fermer la fenêtre la "
 "cache seulement : Mentor continue d'écouter"
@@ -201,8 +223,8 @@ msgstr "Aktivierungswort"
 
 #: mentor/ui/preferences.py:77
 msgid ""
-"Strict : moins de déclenchements par erreur (télévision) ; souple : « Mentor "
-"» entendu même de loin. La ligne « Entendu » de la fenêtre aide à choisir"
+"Strict : moins de déclenchements par erreur (télévision) ; souple : « Mentor"
+" » entendu même de loin. La ligne « Entendu » de la fenêtre aide à choisir"
 msgstr ""
 "Streng: weniger Fehlauslösungen (Fernseher); locker: „Mentor“ wird auch aus "
 "der Ferne erkannt. Die Zeile „Gehört“ im Fenster hilft bei der Wahl"
@@ -221,9 +243,16 @@ msgstr "Im Hintergrund"
 
 #: mentor/ui/preferences.py:88
 msgid ""
-"Orbe : s'anime avec votre voix, vert si c'est fait, rouge sinon ; bulle : la "
-"commande reçue en toutes lettres (fonctionnalité « Orbe ou bulle d'écoute »)"
-msgstr "Kugel: lebt mit Ihrer Stimme auf, grün wenn erledigt, sonst rot; Blase: der empfangene Befehl im Wortlaut (Funktion „Zuhör-Kugel oder -Blase“)"
+"Orbe : s'anime avec votre voix, vert si c'est fait, rouge sinon ; bulle : la"
+" commande reçue en toutes lettres (fonctionnalité « Orbe ou bulle d'écoute "
+"»)"
+msgstr ""
+"Kugel: lebt mit Ihrer Stimme auf, grün wenn erledigt, sonst rot; Blase: der "
+"empfangene Befehl im Wortlaut (Funktion „Zuhör-Kugel oder -Blase“)"
+
+#: mentor/ui/preferences.py:109
+msgid "Quand"
+msgstr "Wann"
 
 #: mentor/ui/preferences.py:34 mentor/ui/window.py:58
 msgid "Préférences"
@@ -297,19 +326,51 @@ msgstr "Kugel"
 msgid "Bulle"
 msgstr "Blase"
 
-#: mentor/ui/preferences.py:92
+#: mentor/ui/preferences.py:93
 msgid "Moteur de reconnaissance"
 msgstr "Spracherkennung"
 
-#: mentor/ui/preferences.py:95
+#: mentor/ui/preferences.py:96
 msgid "Dossier"
 msgstr "Ordner"
 
-#: mentor/ui/preferences.py:102
+#: mentor/ui/preferences.py:105
+msgid "Voix"
+msgstr "Stimme"
+
+#: mentor/ui/preferences.py:106
+msgid "Répondre à voix haute"
+msgstr "Laut antworten"
+
+#: mentor/ui/preferences.py:109
+msgid "Toujours"
+msgstr "Immer"
+
+#: mentor/ui/preferences.py:109
+msgid "Seulement quand ça rate"
+msgstr "Nur wenn es nicht klappt"
+
+#: mentor/ui/preferences.py:112
+msgid "Volume de la voix"
+msgstr "Lautstärke der Stimme"
+
+#: mentor/ui/preferences.py:121
+msgid "Voix française « siwis »"
+msgstr "Französische Stimme „siwis“"
+
+#: mentor/ui/preferences.py:123
+msgid "Installer"
+msgstr "Installieren"
+
+#: mentor/ui/preferences.py:128
+msgid "Écouter"
+msgstr "Anhören"
+
+#: mentor/ui/preferences.py:170
 msgid "Fonctionnalités"
 msgstr "Funktionen"
 
-#: mentor/ui/preferences.py:104
+#: mentor/ui/preferences.py:172
 msgid ""
 "Chaque fonctionnalité s'active ou se coupe tout de suite, sans redémarrer "
 "Mentor"
@@ -317,13 +378,38 @@ msgstr ""
 "Jede Funktion lässt sich sofort ein- oder ausschalten, ohne Mentor neu zu "
 "starten"
 
-#: mentor/ui/preferences.py:93
+#: mentor/ui/preferences.py:129
+msgid "La lampe du salon est allumée"
+msgstr "La lampe du salon est allumée"
+
+#: mentor/ui/preferences.py:94
 msgid ""
 "Vosk {v} et le petit modèle français : tout se passe sur cet ordinateur, "
 "rien ne part sur Internet"
 msgstr ""
 "Vosk {v} und das kleine französische Modell: alles geschieht auf diesem "
 "Computer, nichts geht ins Internet"
+
+#: mentor/ui/preferences.py:149
+msgid "Installée (Piper {v}) : tout se passe sur cet ordinateur"
+msgstr "Installiert (Piper {v}): alles bleibt auf diesem Rechner"
+
+#: mentor/ui/preferences.py:162
+msgid "Téléchargement… {pct} %"
+msgstr "Herunterladen… {pct} %"
+
+#: mentor/ui/preferences.py:151
+msgid "Pas installée ({mb} Mo) : la voix robotique d'espeak-ng en attendant"
+msgstr ""
+"Nicht installiert ({mb} MB): bis dahin die Roboterstimme von espeak-ng"
+
+#: mentor/ui/preferences.py:153
+msgid "Pas installée ({mb} Mo)"
+msgstr "Nicht installiert ({mb} MB)"
+
+#: mentor/ui/preferences.py:166 mentor/ui/window.py:302
+msgid "Échec : {0}"
+msgstr "Fehlgeschlagen: {0}"
 
 #: mentor/ui/window.py:31
 msgid "Mentor, éteins toutes les lumières"
@@ -416,7 +502,8 @@ msgstr "Noch kein Befehl"
 
 #: mentor/ui/window.py:271
 msgid "Ce que vous dites après « Mentor » s'affichera ici, réussi ou non"
-msgstr "Was Sie nach „Mentor“ sagen, erscheint hier, ob erfolgreich oder nicht"
+msgstr ""
+"Was Sie nach „Mentor“ sagen, erscheint hier, ob erfolgreich oder nicht"
 
 #: mentor/ui/window.py:286
 msgid "Euryclée n'est pas installée"
@@ -460,8 +547,8 @@ msgid ""
 "son petit modèle français ({mb} Mo à télécharger une fois). Fichiers "
 "officiels, empreinte vérifiée."
 msgstr ""
-"Mentor versteht Ihre Stimme auf diesem Computer, ohne Internet, mit Vosk und "
-"seinem kleinen französischen Modell ({mb} MB, einmal herunterzuladen). "
+"Mentor versteht Ihre Stimme auf diesem Computer, ohne Internet, mit Vosk und"
+" seinem kleinen französischen Modell ({mb} MB, einmal herunterzuladen). "
 "Offizielle Dateien, Prüfsumme geprüft."
 
 #: mentor/ui/window.py:105
@@ -485,7 +572,3 @@ msgstr "Sagen Sie „Mentor“, dann Ihren Befehl"
 #: mentor/ui/window.py:225
 msgid "« Mentor » pas assez sûr ({0} %)"
 msgstr "„Mentor“ nicht sicher genug ({0} %)"
-
-#: mentor/ui/window.py:302
-msgid "Échec : {0}"
-msgstr "Fehlgeschlagen: {0}"

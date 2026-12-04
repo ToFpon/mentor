@@ -22,6 +22,10 @@ recognised on your computer with [Vosk](https://alphacephei.com/vosk/): nothing 
   turns green when the command is done, red when it was not understood; hover it to read the last command. Its
   colours follow your theme. It disappears while the microphone is muted. Prefer words? Choose the **listening
   bubble** instead (Preferences → Listening): a line that waves with the microphone and the command received below.
+- **Spoken replies** (can be switched off): Mentor says what it did ("Bedside lamp on"), or why it didn't work,
+  with the natural French voice "siwis" of [Piper](https://github.com/rhasspy/piper), offline. Install it from
+  Preferences → Listening (89 MB, checksums verified); espeak-ng's robotic voice until then. Always, or only when
+  something fails; its own volume. Listening is paused while it speaks: Mentor never hears itself.
 - Recent commands with what was heard and what was done, examples made from your devices, a field to type a command,
   wake-word strictness, microphone choice, sounds and notifications.
 
@@ -42,7 +46,9 @@ From the sources: `bin/mentor` (needs python3-gi, GTK 4.14, libadwaita 1.5, GStr
 
 ## License
 
-GPL-3.0-or-later. Vosk (Alpha Cephei): Apache-2.0, downloaded separately.
+GPL-3.0-or-later. Vosk (Alpha Cephei): Apache-2.0, downloaded separately. Piper (Michael Hansen): MIT, downloaded
+separately; voice "siwis" trained on the SIWIS French Speech Synthesis Database (University of Edinburgh),
+CC-BY 4.0.
 
 ---
 
@@ -72,6 +78,11 @@ Internet.
   dernière commande. Ses couleurs suivent votre thème. Elle disparaît tant que le micro est coupé. Vous préférez
   les mots ? Choisissez la **bulle d'écoute** (Préférences → Écoute) : une ligne qui ondule au son du micro et,
   dessous, la commande reçue.
+- **Réponse à voix haute** (désactivable) : Mentor dit ce qu'il a fait (« Chevet allumé ») ou pourquoi ça n'a pas
+  marché, avec la voix française naturelle « siwis » de [Piper](https://github.com/rhasspy/piper), hors ligne. À
+  installer depuis Préférences → Écoute (89 Mo, empreintes vérifiées) ; la voix robotique d'espeak-ng en attendant.
+  Toujours, ou seulement quand ça rate ; son propre volume. L'écoute est coupée pendant qu'il parle : Mentor ne
+  s'entend jamais lui-même.
 - Dernières commandes avec ce qui a été entendu et fait, exemples faits avec vos appareils, champ pour taper une
   commande, sévérité du mot d'activation, choix du micro, sons et notifications.
 
@@ -84,4 +95,6 @@ sudo add-apt-repository ppa:nourpon/mentor
 sudo apt update && sudo apt install mentor
 ```
 
-Licence : GPL-3.0 ou plus récente. Vosk (Alpha Cephei) : Apache-2.0, téléchargé à part.
+Licence : GPL-3.0 ou plus récente. Vosk (Alpha Cephei) : Apache-2.0, téléchargé à part. Piper (Michael Hansen) :
+MIT, téléchargé à part ; voix « siwis » entraînée sur la SIWIS French Speech Synthesis Database (université
+d'Édimbourg), CC-BY 4.0.

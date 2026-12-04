@@ -76,6 +76,7 @@ class Listener:
         self.threshold = threshold
         self.follow_s = follow_s
         self.muted = False
+        self.paused = False                     # Mentor parle (backend/voice.py) : il ne doit pas s'entendre
         self._q: queue.Queue = queue.Queue(maxsize=300)        # 30 s de son au plus (un fil trop lent perd le reste)
         self._words: Optional[list] = None
         self._stop = threading.Event()
@@ -115,7 +116,7 @@ class Listener:
             self._thread.join(timeout=3)
 
     def feed(self, pcm: bytes):
-        if self.muted or self._stop.is_set():
+        if self.muted or self.paused or self._stop.is_set():
             return
         try:
             self._q.put_nowait(pcm)

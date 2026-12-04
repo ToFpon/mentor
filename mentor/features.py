@@ -31,6 +31,10 @@ FEATURES = [
     Feature("sounds", tr("Sons"),
             tr("Un son quand Mentor vous entend dire « Mentor », puis quand la commande est faite (ou ratée)"),
             "audio-volume-high-symbolic", available=_sounds_present, missing="sound-theme-freedesktop"),
+    Feature("voice", tr("Réponse à voix haute"),
+            tr("Mentor dit ce qu'il a fait, ou pourquoi ça n'a pas marché, avec la voix française « siwis » "
+               "(Piper, à installer dans Écoute) ; espeak-ng en attendant"),
+            "audio-speakers-symbolic"),
     Feature("notify", tr("Notifications"),
             tr("Une notification avec ce que Mentor a compris et fait"),
             "preferences-system-notifications-symbolic"),

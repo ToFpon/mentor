@@ -89,6 +89,7 @@ class MentorApp(Adw.Application):
         self.bubble = None                  # bulle d'écoute (fonctionnalité « bubble »)
         self.system_muted = False           # micro coupé dans le système (backend/sysmute.py)
         self._mute_watch = None
+        self.speaker = None                 # réponse à voix haute (backend/voice.py), créée au premier usage
         self.ui_listeners: list = []        # fenêtre : fn(kind)
 
     # ------------------------------------------------ démarrage
@@ -194,6 +195,8 @@ class MentorApp(Adw.Application):
         self.quit()
 
     def do_shutdown(self):
+        if self.speaker is not None:
+            self.speaker.stop()
         if self._mute_watch is not None:
             self._mute_watch.stop()
         self._hide_bubble()
@@ -470,7 +473,8 @@ class MentorApp(Adw.Application):
     def _result(self, heard: str, ok: bool, message: str):
         self.history.insert(0, Entry(time.time(), heard, ok, message))
         del self.history[HISTORY:]
-        self._sound("ok" if ok else "fail")
+        if not self.say(message, ok):                    # la voix remplace le son de fin
+            self._sound("ok" if ok else "fail")
         if self.bubble is not None:
             self.bubble.result(heard, ok, message)
         if features.enabled("notify") and (self.window is None or not self.window.is_active()):
@@ -479,6 +483,45 @@ class MentorApp(Adw.Application):
                 self._notifier = Notifier(self)
             self._notifier.send("result", f"« {heard} »", message, APP_ID + "-symbolic", transient=True)
         self.emit("history")
+
+    # ------------------------------------------------ voix (demande de Tof)
+    def say(self, message: str, ok: bool = True, force: bool = False) -> bool:
+        """Dit le résultat (fonctionnalité « voice », réglage `voice_mode`). Vrai si une voix va le dire."""
+        from .backend import voice
+        if not force and (not features.enabled("voice") or (ok and settings["voice_mode"] == "errors")):
+            return False
+        if not voice.available():
+            return False
+        if "mentor" in message.lower():                  # jamais son propre nom : il se réveillerait lui-même
+            message = tr("Je n'ai pas entendu la commande")
+        if self.speaker is None:
+            self.speaker = voice.Speaker(self._speaking)
+        self.speaker.volume = settings["voice_volume"] / 100
+        self.speaker.say(message)
+        return True
+
+    def _speaking(self, on: bool):
+        if self.listener is not None:
+            self.listener.paused = on
+        self.emit("speaking")
+
+    def install_voice(self, log, progress, done):
+        """Piper + siwis, dans un fil ; rappels repassés dans la boucle GLib (comme `install`)."""
+        from .backend import installer, voice
+        cancel = threading.Event()
+
+        def work():
+            err = None
+            try:
+                voice.install(lambda s: GLib.idle_add(lambda: (log(s), False)[1]),
+                              lambda f: GLib.idle_add(lambda: (progress(f), False)[1]), cancel)
+            except installer.InstallError as e:
+                err = str(e)
+            except Exception as e:                       # noqa: BLE001
+                err = repr(e)
+            GLib.idle_add(lambda: (done(err), False)[1])
+        threading.Thread(target=work, daemon=True).start()
+        return cancel
 
     def _sound(self, kind: str):
         if features.enabled("sounds"):
@@ -506,6 +549,8 @@ class MentorApp(Adw.Application):
 
     # ------------------------------------------------ réglages, icône de la barre
     def _on_setting(self, key, _value):
+        if key == "voice_volume" and self.speaker is not None:
+            self.speaker.volume = settings["voice_volume"] / 100
         if key == "listen_display":
             self.sync_bubble()
         if key == "features":
@@ -582,6 +627,11 @@ class MentorApp(Adw.Application):
         about.add_credit_section(tr("Reconnaissance vocale"), [
             "Vosk (Alpha Cephei, Apache-2.0) https://alphacephei.com/vosk/"])
         about.add_legal_section("Vosk", "Copyright 2019-2022 Alpha Cephei Inc.", Gtk.License.APACHE_2_0, None)
+        about.add_credit_section(tr("Voix"), [
+            "Piper (Michael Hansen, MIT) https://github.com/rhasspy/piper",
+            "siwis — SIWIS French Speech Synthesis Database (University of Edinburgh, CC-BY 4.0) "
+            "https://datashare.is.ed.ac.uk/handle/10283/2353"])
+        about.add_legal_section("Piper", "Copyright 2022 Michael Hansen", Gtk.License.MIT_X11, None)
         about.add_credit_section(tr("Remerciements"), ["Ponce De Leon https://forum.zorin.com/u/Ponce-De-Leon"])
         about.present()
 

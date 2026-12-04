@@ -13,7 +13,8 @@ directement. Nom : Mentor, dont Athéna prend les traits pour guider Télémaque
   ~/mentor`). Toujours donner les commandes complètes, `git pull` compris.
 - Cible : Zorin OS 18.1 (Ubuntu 24.04, GNOME 46, X11, GTK 4.14, libadwaita 1.5, GStreamer 1.24, Python 3.12). Pas
   d'API plus récente (pas d'Adw.Dialog, Adw.AlertDialog, Adw.Spinner…).
-- Paquets apt, avec UNE entorse (comme yt-dlp dans Phémios) : Vosk (bibliothèque officielle 0.3.45) et le petit
+- Paquets apt, avec une entorse (comme yt-dlp dans Phémios), étendue ensuite à la voix (Piper + « siwis », voir
+  RÉPONSE À VOIX HAUTE, même principe) : Vosk (bibliothèque officielle 0.3.45) et le petit
   modèle français (vosk-model-small-fr-0.22) téléchargés par Mentor dans ~/.local/share/mentor, empreintes SHA-256
   FIGÉES dans `backend/vosk.py`. Choix fait avec Tof : Vosk plutôt que Whisper (écoute continue, grammaire fermée,
   peu de calcul, pas de transcription inventée sur le silence, rien à compiler).
@@ -23,7 +24,7 @@ directement. Nom : Mentor, dont Athéna prend les traits pour guider Télémaque
   `data/locale/en.po` et `de.po`, puis `msgfmt -c --statistics` et `msgcmp`. Les EXEMPLES de phrases à dire
   (« Mentor, allume … ») restent en français dans toutes les langues : les commandes sont en français.
 - Dialogues : de vraies fenêtres. Thème du système : `data/base.css` ne fait que de la mise en page.
-- Fonctionnalités dans `mentor/features.py` (sounds, notify, bubble — orbe ou bulle —, tray), consultées au moment de l'usage.
+- Fonctionnalités dans `mentor/features.py` (sounds, voice, notify, bubble — orbe ou bulle —, tray), consultées au moment de l'usage.
 - Toute fonction passée à `idle_add` / `timeout_add` renvoie False (sauf répétition voulue).
 
 ## Architecture
@@ -100,6 +101,21 @@ directement. Nom : Mentor, dont Athéna prend les traits pour guider Télémaque
   (`tint`, `tint_mix`, lues sur deux étiquettes cachées `.mentor-orb-ok` / `-fail` : les classes « success » /
   « error » d'Adwaita ne donnaient PAS le rouge) 3 s, puis thème. Infobulle = dernière commande et résultat ; clic =
   fenêtre. Testé : `orbe` d'ui_smoke (moteur arrêté dans l'étape : un vrai résultat en retard repeignait l'orbe).
+- RÉPONSE À VOIX HAUTE (demande de Tof ; voix « siwis » CHOISIE par Tof : fr_FR-siwis-medium de Piper) :
+  `backend/voice.py`. Deuxième entorse du même genre que Vosk : Piper 2023.11.14-2 (rhasspy/piper, MIT, binaire
+  officiel avec onnxruntime et espeak-ng embarqués) + la voix (huggingface rhasspy/piper-voices v1.0.0, données SIWIS
+  CC-BY 4.0 : crédit dans À propos, README, debian/copyright) dans ~/.local/share/mentor/piper et voices/, empreintes
+  FIGÉES (`PIPERS`, `VOICE_FILES`), installées à la demande (Préférences → Écoute → Voix, `app.install_voice`,
+  mêmes `_download` / `_swap` que Vosk, tar extrait en filter="data"). `Speaker` : Piper RESTE lancé
+  (`--output_dir` : une ligne écrite → le chemin d'un .wav sur sa sortie, 0,2 s pour une phrase, voix chargée une
+  fois ; relancé s'il meurt), lecture par playbin (volume `voice_volume`), une phrase à la fois ; repli espeak-ng
+  (voix robotique) tant que Piper manque. `on_speaking` → `Listener.paused` (feed ignoré) pendant la phrase et
+  `AFTER_S` (0,35 s) après : Mentor ne s'entend pas. Jamais « mentor » dans ce qui est dit (« Je n'ai entendu que
+  « Mentor » » → « Je n'ai pas entendu la commande »). `app.say` : fonctionnalité `voice`, réglage `voice_mode`
+  (always / errors) ; la voix REMPLACE le son de fin (ok / fail), le son de « Mentor » reste. `voice.spoken` : sans
+  guillemets ni ✓ ✗, « % » → « pour cent ». Limite : la voix est française, une interface en anglais / allemand lui
+  fait lire de l'anglais / allemand. Testé : `test_voice` (faux serveur, `tests/fake_piper.py`, vrai Piper s'il est
+  installé), étape `voix` d'ui_smoke (`MENTOR_PIPER`, `MENTOR_PIPER_VOICE`, `MENTOR_VOICE_SINK=fakesink sync=true`).
 - Bulle d'écoute (fonctionnalité `bubble` = orbe OU bulle, active par défaut, demande de Tof) : `ui/bubble.py`, fenêtre PERMANENTE
   tant que la fenêtre principale est cachée (`app.sync_bubble` : démarrage, fermeture / retour de la fenêtre,
   réglages, état). Première idée (bulle qui apparaît sur « Mentor ») écartée par Tof : Vosk ne rend « mentor » qu'à la
@@ -179,5 +195,6 @@ de 512 caractères. Paquet vérifié ici : dpkg-buildpackage, lintian sans remar
    suivent le thème (view_bg_color) ; 0.2.2 : elle disparaît quand le micro est coupé dans le système.
    FAIT et publié en 0.3.0 (validé par Tof : « vraiment parfait ») : orbe d'écoute permanente (85 px), verte / rouge
    selon le résultat ; la bulle reste au choix.
-3. Plus tard (idées) : réponse vocale (espeak-ng / Piper), commandes en anglais et en allemand (modèles Vosk
+   FAIT (à publier sur « on publie ») : réponse à voix haute, Piper + voix « siwis ».
+3. Plus tard (idées) : questions (« quelle température dans le salon ? » : Euryclée connaît déjà les valeurs), commandes en anglais et en allemand (modèles Vosk
    small-en / small-de + règles), autres cibles (Ithaca, Nausicaa par MPRIS).

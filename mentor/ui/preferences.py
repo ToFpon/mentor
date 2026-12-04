@@ -89,6 +89,7 @@ class PreferencesWindow(Adw.PreferencesWindow):
                "lettres (fonctionnalité « Orbe ou bulle d'écoute »)"))
         g.add(self.display_row)
         page.add(g)
+        page.add(self._voice())
         eng = Adw.PreferencesGroup(title=tr("Moteur de reconnaissance"),
                                    description=tr("Vosk {v} et le petit modèle français : tout se passe sur cet "
                                                   "ordinateur, rien ne part sur Internet").format(v=vosk.VOSK_VERSION))
@@ -97,6 +98,73 @@ class PreferencesWindow(Adw.PreferencesWindow):
         eng.add(row)
         page.add(eng)
         return page
+
+    def _voice(self) -> Adw.PreferencesGroup:
+        """Réponse à voix haute (demande de Tof) : Piper + la voix « siwis », installés ici à la demande."""
+        from ..backend import voice
+        g = Adw.PreferencesGroup(title=tr("Voix"))
+        self.voice_switch = Adw.SwitchRow(title=tr("Répondre à voix haute"), active=features.enabled("voice"))
+        self.voice_switch.connect("notify::active", lambda r, *_: features.set_enabled("voice", r.get_active()))
+        g.add(self.voice_switch)
+        self.voice_mode_row = _choice(tr("Quand"), "voice_mode", [tr("Toujours"), tr("Seulement quand ça rate")],
+                                      ["always", "errors"])
+        g.add(self.voice_mode_row)
+        vol = Adw.ActionRow(title=tr("Volume de la voix"))
+        self.voice_volume = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 10, 100, 5)
+        self.voice_volume.set_value(settings["voice_volume"])
+        self.voice_volume.set_size_request(180, -1)
+        self.voice_volume.set_valign(Gtk.Align.CENTER)
+        self.voice_volume.connect("value-changed",
+                                  lambda s: settings.__setitem__("voice_volume", int(round(s.get_value()))))
+        vol.add_suffix(self.voice_volume)
+        g.add(vol)
+        self.voice_row = Adw.ActionRow(title=tr("Voix française « siwis »"))
+        self.voice_row.set_use_markup(False)
+        self.voice_install = Gtk.Button(label=tr("Installer"), valign=Gtk.Align.CENTER,
+                                        css_classes=["suggested-action"])
+        self.voice_install.connect("clicked", self._install_voice)
+        self.voice_row.add_suffix(self.voice_install)
+        self.voice_test = Gtk.Button(icon_name="media-playback-start-symbolic", valign=Gtk.Align.CENTER,
+                                     tooltip_text=tr("Écouter"), css_classes=["flat"])
+        self.voice_test.connect("clicked", lambda _b: self._app().say(tr("La lampe du salon est allumée"),
+                                                                       force=True))
+        self.voice_row.add_suffix(self.voice_test)
+        g.add(self.voice_row)
+        self._sync_voice()
+        if not voice.supported():
+            self.voice_install.set_sensitive(False)
+        return g
+
+    @staticmethod
+    def _app():
+        from gi.repository import Gio
+        return Gio.Application.get_default()
+
+    def _sync_voice(self, status: str = ""):
+        from ..backend import voice
+        done = voice.installed()
+        if status:
+            sub = status
+        elif done:
+            sub = tr("Installée (Piper {v}) : tout se passe sur cet ordinateur").format(v=voice.PIPER_VERSION)
+        elif voice.espeak():
+            sub = tr("Pas installée ({mb} Mo) : la voix robotique d'espeak-ng en attendant").format(mb=voice.VOICE_MB)
+        else:
+            sub = tr("Pas installée ({mb} Mo)").format(mb=voice.VOICE_MB)
+        self.voice_row.set_subtitle(sub)
+        self.voice_install.set_visible(not done)
+        self.voice_test.set_sensitive(voice.available())
+
+    def _install_voice(self, _b):
+        self.voice_install.set_sensitive(False)
+
+        def progress(f):
+            self._sync_voice(tr("Téléchargement… {pct} %").format(pct=int(f * 100)))
+
+        def done(err):
+            self.voice_install.set_sensitive(True)
+            self._sync_voice(tr("Échec : {0}").format(err) if err else "")
+        self._app().install_voice(lambda s: None, progress, done)
 
     def _features(self) -> Adw.PreferencesPage:
         page = Adw.PreferencesPage(title=tr("Fonctionnalités"), icon_name="application-x-addon-symbolic",

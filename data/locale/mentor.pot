@@ -11,7 +11,7 @@ msgstr ""
 msgid "Je n'ai pas compris"
 msgstr ""
 
-#: mentor/app.py:547
+#: mentor/app.py:592
 msgid "À l'écoute de « Mentor »"
 msgstr ""
 
@@ -19,35 +19,39 @@ msgstr ""
 msgid "Démarrer sans fenêtre, dans la barre du haut"
 msgstr ""
 
-#: mentor/app.py:536
+#: mentor/app.py:496
+msgid "Je n'ai pas entendu la commande"
+msgstr ""
+
+#: mentor/app.py:581
 msgid "Moteur de reconnaissance à installer"
 msgstr ""
 
-#: mentor/app.py:538
+#: mentor/app.py:583
 msgid "Préparation…"
 msgstr ""
 
-#: mentor/app.py:540
+#: mentor/app.py:585
 msgid "Micro indisponible"
 msgstr ""
 
-#: mentor/app.py:542 mentor/ui/bubble.py:135
+#: mentor/app.py:587 mentor/ui/bubble.py:135
 msgid "Micro coupé"
 msgstr ""
 
-#: mentor/app.py:544
+#: mentor/app.py:589
 msgid "Micro coupé dans le système"
 msgstr ""
 
-#: mentor/app.py:546
+#: mentor/app.py:591
 msgid "J'écoute votre commande…"
 msgstr ""
 
-#: mentor/app.py:582
+#: mentor/app.py:627
 msgid "Reconnaissance vocale"
 msgstr ""
 
-#: mentor/app.py:585
+#: mentor/app.py:630
 msgid "Remerciements"
 msgstr ""
 
@@ -59,39 +63,39 @@ msgstr ""
 msgid "Je ne connais pas cette scène"
 msgstr ""
 
-#: mentor/app.py:165
+#: mentor/app.py:166
 msgid "Mentor se lancera à l'ouverture de session (Préférences pour changer)"
 msgstr ""
 
-#: mentor/app.py:432
+#: mentor/app.py:435
 msgid "Pas de bus de session"
 msgstr ""
 
-#: mentor/app.py:444
+#: mentor/app.py:447
 msgid "Aucun appareil à commander"
 msgstr ""
 
-#: mentor/app.py:451
+#: mentor/app.py:454
 msgid "Euryclée n'est pas lancée"
 msgstr ""
 
-#: mentor/app.py:460
+#: mentor/app.py:463
 msgid "Euryclée ne répond pas"
 msgstr ""
 
-#: mentor/app.py:580
+#: mentor/app.py:625
 msgid "Votre maison à la voix, sans Internet"
 msgstr ""
 
-#: mentor/app.py:254
+#: mentor/app.py:257
 msgid "Micro introuvable"
 msgstr ""
 
-#: mentor/app.py:560
+#: mentor/app.py:605
 msgid "Afficher Mentor"
 msgstr ""
 
-#: mentor/app.py:561 mentor/ui/window.py:61
+#: mentor/app.py:606 mentor/ui/window.py:61
 msgid "Quitter"
 msgstr ""
 
@@ -107,31 +111,31 @@ msgstr ""
 msgid "« {0} » ne règle pas sa luminosité"
 msgstr ""
 
-#: mentor/app.py:445
+#: mentor/app.py:448
 msgid "{n} appareil allumé"
 msgid_plural "{n} appareils allumés"
 msgstr[0] ""
 msgstr[1] ""
 
-#: mentor/app.py:446
+#: mentor/app.py:449
 msgid "{n} appareil éteint"
 msgid_plural "{n} appareils éteints"
 msgstr[0] ""
 msgstr[1] ""
 
-#: mentor/app.py:559
+#: mentor/app.py:604
 msgid "Rouvrir le micro"
 msgstr ""
 
-#: mentor/app.py:559
+#: mentor/app.py:604
 msgid "Couper le micro"
 msgstr ""
 
-#: mentor/app.py:321
+#: mentor/app.py:324
 msgid "Commande incomplète : la suite n'est pas venue"
 msgstr ""
 
-#: mentor/app.py:323
+#: mentor/app.py:326
 msgid "« Mentor » entendu, mais pas de commande ensuite"
 msgstr ""
 
@@ -144,26 +148,34 @@ msgid "Un son quand Mentor vous entend dire « Mentor », puis quand la commande
 msgstr ""
 
 #: mentor/features.py:34
-msgid "Notifications"
+msgid "Réponse à voix haute"
 msgstr ""
 
 #: mentor/features.py:35
-msgid "Une notification avec ce que Mentor a compris et fait"
-msgstr ""
-
-#: mentor/features.py:37
-msgid "Orbe ou bulle d'écoute"
+msgid "Mentor dit ce qu'il a fait, ou pourquoi ça n'a pas marché, avec la voix française « siwis » (Piper, à installer dans Écoute) ; espeak-ng en attendant"
 msgstr ""
 
 #: mentor/features.py:38
-msgid "En bas à droite de l'écran quand Mentor est en arrière-plan : une orbe lumineuse qui s'anime avec votre voix et passe au vert ou au rouge selon le résultat, ou une bulle avec la commande reçue (choix dans Écoute)"
+msgid "Notifications"
+msgstr ""
+
+#: mentor/features.py:39
+msgid "Une notification avec ce que Mentor a compris et fait"
+msgstr ""
+
+#: mentor/features.py:41
+msgid "Orbe ou bulle d'écoute"
 msgstr ""
 
 #: mentor/features.py:42
+msgid "En bas à droite de l'écran quand Mentor est en arrière-plan : une orbe lumineuse qui s'anime avec votre voix et passe au vert ou au rouge selon le résultat, ou une bulle avec la commande reçue (choix dans Écoute)"
+msgstr ""
+
+#: mentor/features.py:46
 msgid "Icône dans la barre du haut"
 msgstr ""
 
-#: mentor/features.py:43
+#: mentor/features.py:47
 msgid "Couper ou rouvrir le micro, afficher Mentor, quitter ; fermer la fenêtre la cache seulement : Mentor continue d'écouter"
 msgstr ""
 
@@ -205,6 +217,10 @@ msgstr ""
 
 #: mentor/ui/preferences.py:88
 msgid "Orbe : s'anime avec votre voix, vert si c'est fait, rouge sinon ; bulle : la commande reçue en toutes lettres (fonctionnalité « Orbe ou bulle d'écoute »)"
+msgstr ""
+
+#: mentor/ui/preferences.py:109
+msgid "Quand"
 msgstr ""
 
 #: mentor/ui/preferences.py:34 mentor/ui/window.py:58
@@ -279,24 +295,80 @@ msgstr ""
 msgid "Bulle"
 msgstr ""
 
-#: mentor/ui/preferences.py:92
+#: mentor/ui/preferences.py:93
 msgid "Moteur de reconnaissance"
 msgstr ""
 
-#: mentor/ui/preferences.py:95
+#: mentor/ui/preferences.py:96
 msgid "Dossier"
 msgstr ""
 
-#: mentor/ui/preferences.py:102
+#: mentor/ui/preferences.py:105
+msgid "Voix"
+msgstr ""
+
+#: mentor/ui/preferences.py:106
+msgid "Répondre à voix haute"
+msgstr ""
+
+#: mentor/ui/preferences.py:109
+msgid "Toujours"
+msgstr ""
+
+#: mentor/ui/preferences.py:109
+msgid "Seulement quand ça rate"
+msgstr ""
+
+#: mentor/ui/preferences.py:112
+msgid "Volume de la voix"
+msgstr ""
+
+#: mentor/ui/preferences.py:121
+msgid "Voix française « siwis »"
+msgstr ""
+
+#: mentor/ui/preferences.py:123
+msgid "Installer"
+msgstr ""
+
+#: mentor/ui/preferences.py:128
+msgid "Écouter"
+msgstr ""
+
+#: mentor/ui/preferences.py:170
 msgid "Fonctionnalités"
 msgstr ""
 
-#: mentor/ui/preferences.py:104
+#: mentor/ui/preferences.py:172
 msgid "Chaque fonctionnalité s'active ou se coupe tout de suite, sans redémarrer Mentor"
 msgstr ""
 
-#: mentor/ui/preferences.py:93
+#: mentor/ui/preferences.py:129
+msgid "La lampe du salon est allumée"
+msgstr ""
+
+#: mentor/ui/preferences.py:94
 msgid "Vosk {v} et le petit modèle français : tout se passe sur cet ordinateur, rien ne part sur Internet"
+msgstr ""
+
+#: mentor/ui/preferences.py:149
+msgid "Installée (Piper {v}) : tout se passe sur cet ordinateur"
+msgstr ""
+
+#: mentor/ui/preferences.py:162
+msgid "Téléchargement… {pct} %"
+msgstr ""
+
+#: mentor/ui/preferences.py:151
+msgid "Pas installée ({mb} Mo) : la voix robotique d'espeak-ng en attendant"
+msgstr ""
+
+#: mentor/ui/preferences.py:153
+msgid "Pas installée ({mb} Mo)"
+msgstr ""
+
+#: mentor/ui/preferences.py:166 mentor/ui/window.py:302
+msgid "Échec : {0}"
 msgstr ""
 
 #: mentor/ui/window.py:31
@@ -443,8 +515,4 @@ msgstr ""
 
 #: mentor/ui/window.py:225
 msgid "« Mentor » pas assez sûr ({0} %)"
-msgstr ""
-
-#: mentor/ui/window.py:302
-msgid "Échec : {0}"
 msgstr ""

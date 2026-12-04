@@ -53,6 +53,17 @@ esac
 os.chmod(os.path.join(PACTL, "pactl"), 0o755)
 os.environ["PATH"] = PACTL + os.pathsep + os.environ["PATH"]
 
+# faux Piper (réponse à voix haute) : une ligne → un .wav ; lu par un fakesink. Voix coupée jusqu'à l'étape « voix »
+# (elle couperait l'écoute pendant qu'elle parle : les étapes de vraie reconnaissance n'en veulent pas).
+SAID = os.path.join(TMP, "said.txt")
+with open(os.path.join(TMP, "piper"), "w") as _f:
+    _f.write(f'#!/bin/sh\nexec "{sys.executable}" "{os.path.join(HERE, "fake_piper.py")}" "$@"\n')
+os.chmod(os.path.join(TMP, "piper"), 0o755)
+open(os.path.join(TMP, "siwis.onnx"), "w").close()
+os.environ.update(MENTOR_PIPER=os.path.join(TMP, "piper"), MENTOR_PIPER_VOICE=os.path.join(TMP, "siwis.onnx"),
+                  FAKE_PIPER_LOG=SAID, MENTOR_VOICE_SINK="fakesink sync=true")
+features.set_enabled("voice", False)
+
 
 def uiw_rgb(w):
     c = w.get_color()
@@ -355,6 +366,64 @@ def orbe(win):
         check(app.bubble is None, "fenêtre affichée : l'orbe s'en va")
     finally:
         tray.bar_present = old
+
+
+@step
+def voix(win):
+    """Réponse à voix haute (demande de Tof, voix « siwis » de Piper) : le résultat est dit, l'écoute coupée pendant
+    qu'il parle puis rouverte ; jamais « Mentor » dit ; « seulement quand ça rate » ; Préférences → Voix."""
+    from mentor.ui.preferences import PreferencesWindow
+
+    def said():
+        try:
+            with open(SAID, encoding="utf-8") as f:
+                return f.read().splitlines()
+        except OSError:
+            return []
+    if app.listener is None:
+        app.start_engine()
+        yield Wait(20, until=lambda: app.listener is not None and app.listener.ready)
+    features.set_enabled("voice", True)
+    settings["voice_mode"] = "always"
+    paused = []
+    app.ui_listeners.append(lambda k: paused.append(app.listener.paused) if k == "speaking" and app.listener else None)
+    app._result("allume le chevet", True, "« Chevet » allumé")
+    yield Wait(5, until=lambda: said() == ["Chevet allumé."])
+    check(said() == ["Chevet allumé."], f"résultat dit à voix haute ({said()})")
+    yield Wait(5, until=lambda: paused[-1:] == [False])
+    check(paused[:1] == [True] and paused[-1:] == [False] and not app.listener.paused,
+          f"écoute coupée pendant qu'il parle, puis rouverte ({paused})")
+    check(app.speaker.engine == "piper", "voix de Piper")
+    app._result("mentor", False, "Je n'ai entendu que « Mentor »")
+    yield Wait(5, until=lambda: len(said()) == 2)
+    check(said()[-1:] == [uiw.tr("Je n'ai pas entendu la commande") + "."] and "mentor" not in " ".join(said()).lower(),
+          f"jamais son propre nom ({said()[-1:]})")
+    settings["voice_mode"] = "errors"
+    app._result("éteins le chevet", True, "« Chevet » éteint")
+    app._result("allume le grille-pain", False, "Je n'ai pas compris")
+    yield Wait(5, until=lambda: len(said()) == 3)
+    yield Wait(0.5)
+    check(said()[2:] == ["Je n'ai pas compris."], f"« seulement quand ça rate » ({said()[2:]})")
+    p = PreferencesWindow(win)
+    p.present()
+    yield Wait(0.4)
+    check(p.voice_switch.get_active() and p.voice_mode_row.get_selected() == 1 and p.voice_test.get_sensitive()
+          and not p.voice_install.get_visible(), "Préférences → Voix : interrupteur, « quand », voix installée")
+    p.voice_volume.set_value(45)
+    yield Wait(0.1)
+    check(settings["voice_volume"] == 45 and app.speaker.volume == 0.45, "volume de la voix")
+    p.voice_test.emit("clicked")
+    yield Wait(5, until=lambda: len(said()) == 4)
+    check(said()[3:] == [uiw.tr("La lampe du salon est allumée") + "."], "« Écouter » : une phrase d'essai")
+    p.voice_switch.set_active(False)
+    yield Wait(0.1)
+    app._result("allume le grille-pain", False, "Je n'ai pas compris")
+    yield Wait(1)
+    check(len(said()) == 4 and not features.enabled("voice"), "voix coupée : rien n'est dit")
+    p.close()
+    settings["voice_mode"] = "always"
+    settings["voice_volume"] = 80
+    yield Wait(0.5, until=lambda: not app.listener.paused)
 
 
 @step
