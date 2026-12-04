@@ -177,5 +177,7 @@ de 512 caractères. Paquet vérifié ici : dpkg-buildpackage, lintian sans remar
    Vosk, arrière-plan, traductions de l'interface, paquet, site.
 2. FAIT et publié en 0.2.0 (validé par Tof : « magnifique ») : bulle d'écoute en bas à droite ; 0.2.1 : ses couleurs
    suivent le thème (view_bg_color) ; 0.2.2 : elle disparaît quand le micro est coupé dans le système.
+   FAIT et publié en 0.3.0 (validé par Tof : « vraiment parfait ») : orbe d'écoute permanente (85 px), verte / rouge
+   selon le résultat ; la bulle reste au choix.
 3. Plus tard (idées) : réponse vocale (espeak-ng / Piper), commandes en anglais et en allemand (modèles Vosk
    small-en / small-de + règles), autres cibles (Ithaca, Nausicaa par MPRIS).

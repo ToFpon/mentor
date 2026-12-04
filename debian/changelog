@@ -1,3 +1,12 @@
+mentor (0.3.0~noble1) noble; urgency=medium
+
+  * Orbe d'écoute en bas à droite de l'écran, par défaut : des rubans de
+    lumière qui s'animent avec la voix, verte quand la commande est faite,
+    rouge quand elle n'est pas comprise, aux couleurs du thème.
+  * La bulle reste disponible (Préférences, Écoute, « En arrière-plan »).
+
+ -- Tof <nourpon@gmail.com>  Fri, 04 Dec 2026 17:20:55 +0000
+
 mentor (0.2.2~noble1) noble; urgency=medium
 
   * Micro coupé dans le système (touche du clavier, Paramètres) : la bulle

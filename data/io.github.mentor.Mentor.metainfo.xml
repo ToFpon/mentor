@@ -69,6 +69,14 @@
   </requires>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.3.0" date="2026-12-04">
+      <description>
+        <ul>
+          <li>Listening orb at the bottom right of the screen, by default: ribbons of light that come alive with your voice, green when the command is done, red when it is not understood, in the colours of the system theme</li>
+          <li>The bubble is still available (Preferences, Listening, "In the background")</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.2.2" date="2026-12-04">
       <description>
         <ul>
