@@ -198,6 +198,6 @@ de 512 caractères. Paquet vérifié ici : dpkg-buildpackage, lintian sans remar
    suivent le thème (view_bg_color) ; 0.2.2 : elle disparaît quand le micro est coupé dans le système.
    FAIT et publié en 0.3.0 (validé par Tof : « vraiment parfait ») : orbe d'écoute permanente (85 px), verte / rouge
    selon le résultat ; la bulle reste au choix.
-   FAIT (à publier sur « on publie ») : réponse à voix haute, Piper + voix « siwis ».
+   FAIT et publié en 0.4.0 (validé par Tof : « nickel », « one shot ») : réponse à voix haute, Piper + voix « siwis ».
 3. Plus tard (idées) : questions (« quelle température dans le salon ? » : Euryclée connaît déjà les valeurs), commandes en anglais et en allemand (modèles Vosk
    small-en / small-de + règles), autres cibles (Ithaca, Nausicaa par MPRIS).

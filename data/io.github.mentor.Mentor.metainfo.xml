@@ -69,6 +69,14 @@
   </requires>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.4.0" date="2026-12-04">
+      <description>
+        <ul>
+          <li>Spoken replies: Mentor says what it did, or why it didn't work, with the natural French voice "siwis" of Piper, offline (to install from Preferences, Listening; espeak-ng until then)</li>
+          <li>Always, or only when something fails; its own volume; listening is paused while it speaks</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.3.0" date="2026-12-04">
       <description>
         <ul>

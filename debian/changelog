@@ -1,3 +1,13 @@
+mentor (0.4.0~noble1) noble; urgency=medium
+
+  * Réponse à voix haute : Mentor dit ce qu'il a fait, ou pourquoi ça n'a
+    pas marché, avec la voix française « siwis » de Piper, hors ligne
+    (installée depuis les Préférences ; espeak-ng en attendant).
+  * Toujours, ou seulement quand ça rate ; volume propre ; l'écoute est
+    coupée pendant qu'il parle.
+
+ -- Tof <nourpon@gmail.com>  Fri, 04 Dec 2026 20:39:32 +0000
+
 mentor (0.3.0~noble1) noble; urgency=medium
 
   * Orbe d'écoute en bas à droite de l'écran, par défaut : des rubans de
