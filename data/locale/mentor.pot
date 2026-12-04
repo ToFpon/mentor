@@ -11,7 +11,7 @@ msgstr ""
 msgid "Je n'ai pas compris"
 msgstr ""
 
-#: mentor/app.py:539
+#: mentor/app.py:547
 msgid "À l'écoute de « Mentor »"
 msgstr ""
 
@@ -19,35 +19,35 @@ msgstr ""
 msgid "Démarrer sans fenêtre, dans la barre du haut"
 msgstr ""
 
-#: mentor/app.py:528
+#: mentor/app.py:536
 msgid "Moteur de reconnaissance à installer"
 msgstr ""
 
-#: mentor/app.py:530
+#: mentor/app.py:538
 msgid "Préparation…"
 msgstr ""
 
-#: mentor/app.py:532
+#: mentor/app.py:540
 msgid "Micro indisponible"
 msgstr ""
 
-#: mentor/app.py:534 mentor/ui/bubble.py:133
+#: mentor/app.py:542 mentor/ui/bubble.py:135
 msgid "Micro coupé"
 msgstr ""
 
-#: mentor/app.py:536
+#: mentor/app.py:544
 msgid "Micro coupé dans le système"
 msgstr ""
 
-#: mentor/app.py:538
+#: mentor/app.py:546
 msgid "J'écoute votre commande…"
 msgstr ""
 
-#: mentor/app.py:574
+#: mentor/app.py:582
 msgid "Reconnaissance vocale"
 msgstr ""
 
-#: mentor/app.py:577
+#: mentor/app.py:585
 msgid "Remerciements"
 msgstr ""
 
@@ -63,23 +63,23 @@ msgstr ""
 msgid "Mentor se lancera à l'ouverture de session (Préférences pour changer)"
 msgstr ""
 
-#: mentor/app.py:426
+#: mentor/app.py:432
 msgid "Pas de bus de session"
 msgstr ""
 
-#: mentor/app.py:438
+#: mentor/app.py:444
 msgid "Aucun appareil à commander"
 msgstr ""
 
-#: mentor/app.py:445
+#: mentor/app.py:451
 msgid "Euryclée n'est pas lancée"
 msgstr ""
 
-#: mentor/app.py:454
+#: mentor/app.py:460
 msgid "Euryclée ne répond pas"
 msgstr ""
 
-#: mentor/app.py:572
+#: mentor/app.py:580
 msgid "Votre maison à la voix, sans Internet"
 msgstr ""
 
@@ -87,11 +87,11 @@ msgstr ""
 msgid "Micro introuvable"
 msgstr ""
 
-#: mentor/app.py:552
+#: mentor/app.py:560
 msgid "Afficher Mentor"
 msgstr ""
 
-#: mentor/app.py:553 mentor/ui/window.py:61
+#: mentor/app.py:561 mentor/ui/window.py:61
 msgid "Quitter"
 msgstr ""
 
@@ -107,23 +107,23 @@ msgstr ""
 msgid "« {0} » ne règle pas sa luminosité"
 msgstr ""
 
-#: mentor/app.py:439
+#: mentor/app.py:445
 msgid "{n} appareil allumé"
 msgid_plural "{n} appareils allumés"
 msgstr[0] ""
 msgstr[1] ""
 
-#: mentor/app.py:440
+#: mentor/app.py:446
 msgid "{n} appareil éteint"
 msgid_plural "{n} appareils éteints"
 msgstr[0] ""
 msgstr[1] ""
 
-#: mentor/app.py:551
+#: mentor/app.py:559
 msgid "Rouvrir le micro"
 msgstr ""
 
-#: mentor/app.py:551
+#: mentor/app.py:559
 msgid "Couper le micro"
 msgstr ""
 
@@ -152,26 +152,26 @@ msgid "Une notification avec ce que Mentor a compris et fait"
 msgstr ""
 
 #: mentor/features.py:37
-msgid "Bulle d'écoute"
+msgid "Orbe ou bulle d'écoute"
 msgstr ""
 
 #: mentor/features.py:38
-msgid "Une petite bulle translucide en bas à droite de l'écran quand Mentor est en arrière-plan : une ligne qui ondule avec le son du micro, et la commande reçue"
-msgstr ""
-
-#: mentor/features.py:41
-msgid "Icône dans la barre du haut"
+msgid "En bas à droite de l'écran quand Mentor est en arrière-plan : une orbe lumineuse qui s'anime avec votre voix et passe au vert ou au rouge selon le résultat, ou une bulle avec la commande reçue (choix dans Écoute)"
 msgstr ""
 
 #: mentor/features.py:42
+msgid "Icône dans la barre du haut"
+msgstr ""
+
+#: mentor/features.py:43
 msgid "Couper ou rouvrir le micro, afficher Mentor, quitter ; fermer la fenêtre la cache seulement : Mentor continue d'écouter"
 msgstr ""
 
-#: mentor/ui/bubble.py:143 mentor/ui/bubble.py:137
+#: mentor/ui/bubble.py:145 mentor/ui/bubble.py:139 mentor/ui/orb.py:232
 msgid "À l'écoute…"
 msgstr ""
 
-#: mentor/ui/bubble.py:139
+#: mentor/ui/bubble.py:141 mentor/ui/orb.py:228
 msgid "Dites « Mentor »…"
 msgstr ""
 
@@ -197,6 +197,14 @@ msgstr ""
 
 #: mentor/ui/preferences.py:82
 msgid "En secondes : le temps de dire la commande"
+msgstr ""
+
+#: mentor/ui/preferences.py:87
+msgid "En arrière-plan"
+msgstr ""
+
+#: mentor/ui/preferences.py:88
+msgid "Orbe : s'anime avec votre voix, vert si c'est fait, rouge sinon ; bulle : la commande reçue en toutes lettres (fonctionnalité « Orbe ou bulle d'écoute »)"
 msgstr ""
 
 #: mentor/ui/preferences.py:34 mentor/ui/window.py:58
@@ -264,22 +272,30 @@ msgid "Souple"
 msgstr ""
 
 #: mentor/ui/preferences.py:87
+msgid "Orbe"
+msgstr ""
+
+#: mentor/ui/preferences.py:87
+msgid "Bulle"
+msgstr ""
+
+#: mentor/ui/preferences.py:92
 msgid "Moteur de reconnaissance"
 msgstr ""
 
-#: mentor/ui/preferences.py:90
+#: mentor/ui/preferences.py:95
 msgid "Dossier"
 msgstr ""
 
-#: mentor/ui/preferences.py:97
+#: mentor/ui/preferences.py:102
 msgid "Fonctionnalités"
 msgstr ""
 
-#: mentor/ui/preferences.py:99
+#: mentor/ui/preferences.py:104
 msgid "Chaque fonctionnalité s'active ou se coupe tout de suite, sans redémarrer Mentor"
 msgstr ""
 
-#: mentor/ui/preferences.py:88
+#: mentor/ui/preferences.py:93
 msgid "Vosk {v} et le petit modèle français : tout se passe sur cet ordinateur, rien ne part sur Internet"
 msgstr ""
 

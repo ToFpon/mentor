@@ -23,7 +23,7 @@ directement. Nom : Mentor, dont Athéna prend les traits pour guider Télémaque
   `data/locale/en.po` et `de.po`, puis `msgfmt -c --statistics` et `msgcmp`. Les EXEMPLES de phrases à dire
   (« Mentor, allume … ») restent en français dans toutes les langues : les commandes sont en français.
 - Dialogues : de vraies fenêtres. Thème du système : `data/base.css` ne fait que de la mise en page.
-- Fonctionnalités dans `mentor/features.py` (sounds, notify, bubble, tray), consultées au moment de l'usage.
+- Fonctionnalités dans `mentor/features.py` (sounds, notify, bubble — orbe ou bulle —, tray), consultées au moment de l'usage.
 - Toute fonction passée à `idle_add` / `timeout_add` renvoie False (sauf répétition voulue).
 
 ## Architecture
@@ -89,7 +89,18 @@ directement. Nom : Mentor, dont Athéna prend les traits pour guider Télémaque
   éphémère si la fenêtre n'est pas active ; arrière-plan comme Sirène (icône, fermer = cacher, `--background`,
   lancement à l'ouverture de session coché d'office au premier lancement INSTALLÉ). Icône de la barre :
   `tray.py` de Sirène + `app.tray_icon()` (micro barré si coupé / indisponible).
-- Bulle d'écoute (fonctionnalité `bubble`, active par défaut, demande de Tof) : `ui/bubble.py`, fenêtre PERMANENTE
+- ORBE d'écoute (réglage `listen_display` = « orb », PAR DÉFAUT ; « bubble » = la bulle ci-dessous ; Préférences →
+  Écoute → « En arrière-plan » ; demande de Tof, après une orbe qui n'apparaissait qu'à « Mentor » au-dessus de la
+  bulle) : `ui/orb.py`, MÊME interface que la bulle (idle / listening / heard / result, attribut `kind`), permanente
+  micro ouvert (retirée aussi micro coupé DANS Mentor, pas seulement dans le système). Dessin À NOUS (cairo), dans
+  l'esprit des assistants vocaux mais PAS une copie de Siri (choix assumé : pas son dessin ni ses couleurs) : sphère
+  de verre sombre, 4 rubans additifs (OPERATOR_ADD, cœur + 2 halos) découpés dans le disque, cœur blanc qui
+  s'éclaire avec la voix, liseré + reflet ; couleurs = accent du thème et deux teintes voisines (`_shift`), au repos
+  un peu estompée et lente (`energy`), « Mentor » → animée ; résultat → tirée vers @success_color / @error_color
+  (`tint`, `tint_mix`, lues sur deux étiquettes cachées `.mentor-orb-ok` / `-fail` : les classes « success » /
+  « error » d'Adwaita ne donnaient PAS le rouge) 3 s, puis thème. Infobulle = dernière commande et résultat ; clic =
+  fenêtre. Testé : `orbe` d'ui_smoke (moteur arrêté dans l'étape : un vrai résultat en retard repeignait l'orbe).
+- Bulle d'écoute (fonctionnalité `bubble` = orbe OU bulle, active par défaut, demande de Tof) : `ui/bubble.py`, fenêtre PERMANENTE
   tant que la fenêtre principale est cachée (`app.sync_bubble` : démarrage, fermeture / retour de la fenêtre,
   réglages, état). Première idée (bulle qui apparaît sur « Mentor ») écartée par Tof : Vosk ne rend « mentor » qu'à la
   FIN de la phrase, elle serait arrivée en retard. `Wave` : trois sinusoïdes en couleur d'accent, enveloppe en

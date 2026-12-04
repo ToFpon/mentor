@@ -355,14 +355,20 @@ class MentorApp(Adw.Application):
 
     # ------------------------------------------------ bulle d'écoute
     def sync_bubble(self):
-        """Bulle montrée tant que Mentor tourne en arrière-plan (fenêtre principale cachée), fonctionnalité active."""
+        """Bulle ou orbe (réglage `listen_display`) montrée tant que Mentor tourne en arrière-plan (fenêtre principale
+        cachée), fonctionnalité active. L'orbe disparaît aussi micro coupé dans Mentor (demande de Tof)."""
         # micro coupé dans le système : bulle retirée, elle revient quand on le rouvre (demande de Tof)
         want = (features.enabled("bubble") and not self._quitting and self.state != "install"
-                and not self.system_muted
+                and not self.system_muted and not (settings["muted"] and settings["listen_display"] == "orb")
                 and (self.window is None or not self.window.get_visible()))
+        if want and self.bubble is not None and self.bubble.kind != settings["listen_display"]:
+            self._hide_bubble()                 # orbe ↔ bulle changé dans les Préférences
         if want and self.bubble is None:
-            from .ui.bubble import Bubble
-            self.bubble = Bubble(self)
+            if settings["listen_display"] == "orb":
+                from .ui.orb import Orb as Display
+            else:
+                from .ui.bubble import Bubble as Display
+            self.bubble = Display(self)
             self.bubble.present()
         elif not want:
             self._hide_bubble()
@@ -500,6 +506,8 @@ class MentorApp(Adw.Application):
 
     # ------------------------------------------------ réglages, icône de la barre
     def _on_setting(self, key, _value):
+        if key == "listen_display":
+            self.sync_bubble()
         if key == "features":
             self._sync_tray()
             self.sync_bubble()

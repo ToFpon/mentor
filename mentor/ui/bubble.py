@@ -64,6 +64,8 @@ class Wave(Gtk.DrawingArea):
 
 
 class Bubble(Gtk.Window):
+    kind = "bubble"
+
     def __init__(self, app):
         super().__init__(title="Mentor", decorated=False, resizable=False, default_width=WIDTH)
         self.add_css_class("mentor-bubble-window")

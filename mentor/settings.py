@@ -20,7 +20,8 @@ DEFAULTS: dict[str, Any] = {
     "microphone": "",               # source PipeWire / PulseAudio ; "" = celle du système
     "sensitivity": "normal",        # strict, normal, loose : confiance demandée pour « Mentor »
     "follow_s": 6,                  # secondes d'attente de la commande après « Mentor » seul
-    "muted": False,                 # micro coupé (retenu d'une session à l'autre)
+    "muted": False,
+    "listen_display": "orb",        # en arrière-plan : « orb » (orbe lumineuse) ou « bubble » (bulle d'écoute)                 # micro coupé (retenu d'une session à l'autre)
     "autostart_offered": False,     # lancement à l'ouverture de session coché d'office une fois (comme Sirène)
     "features": {},                 # fonctionnalités activées / désactivées (voir features.py)
 }

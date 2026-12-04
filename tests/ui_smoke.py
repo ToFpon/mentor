@@ -54,6 +54,11 @@ os.chmod(os.path.join(PACTL, "pactl"), 0o755)
 os.environ["PATH"] = PACTL + os.pathsep + os.environ["PATH"]
 
 
+def uiw_rgb(w):
+    c = w.get_color()
+    return (round(c.red, 2), round(c.green, 2), round(c.blue, 2))
+
+
 def system_mute(on: bool):
     with open(os.path.join(PACTL, "mute"), "w") as f:
         f.write("Mute: yes\n" if on else "Mute: no\n")
@@ -244,11 +249,12 @@ def bulle(win):
     from mentor import tray
     old = tray.bar_present
     tray.bar_present = lambda: True
+    settings["listen_display"] = "bubble"           # l'orbe (par défaut) : étape suivante
     try:
         win.close()
         yield Wait(0.4)
         b = app.bubble
-        check(b is not None and b.get_visible(), "fenêtre cachée : la bulle apparaît")
+        check(b is not None and b.kind == "bubble" and b.get_visible(), "fenêtre cachée : la bulle apparaît")
         if b is None:
             return
         app._listener_event("mentor", 0.8)
@@ -292,6 +298,61 @@ def bulle(win):
         app.show_window()
         yield Wait(0.2)
         check(app.bubble is None and win.get_visible(), "fenêtre affichée : la bulle s'en va")
+    finally:
+        tray.bar_present = old
+
+
+@step
+def orbe(win):
+    """Orbe d'écoute (par défaut, demande de Tof) : permanente micro ouvert, s'anime à « Mentor », VERT si la commande
+    est faite, ROUGE sinon, puis couleurs du thème ; disparaît micro coupé ; Orbe ↔ Bulle dans les Préférences."""
+    from mentor import tray
+    old = tray.bar_present
+    tray.bar_present = lambda: True
+    settings["listen_display"] = "orb"
+    app.stop_engine()                   # plus de vraie écoute : un résultat en retard repeindrait l'orbe
+    try:
+        win.close()
+        yield Wait(0.5)
+        o = app.bubble
+        check(o is not None and o.kind == "orb" and o.get_visible(), "fenêtre cachée : l'orbe est là, en permanence")
+        if o is None or o.kind != "orb":
+            return
+        check(o.view.target_energy == 0 and o.view.tint is None, "au repos : calme, couleurs du thème")
+        app._listener_event("mentor", 0.8)
+        yield Wait(0.4)
+        check(o.view.target_energy == 1 and o.view.energy > 0.5, "« Mentor » : elle s'anime")
+        app._result("allume le chevet", True, "Chevet allumé")
+        yield Wait(0.6)
+        ok = o.view.colors()[0]
+        check(o.view.tint == "ok" and o.view.tint_mix > 0.8 and ok[1] > ok[0],
+              f"commande faite : VERT ({tuple(round(x, 2) for x in ok)})")
+        check("Chevet allumé" in (o.view.get_tooltip_text() or ""), "au survol : la commande et son résultat")
+        app._result("allume le grille-pain", False, "Je n'ai pas compris")
+        bad = o.view.colors()[0]            # tout de suite : une vraie commande des étapes d'avant peut arriver
+        check(o.view.tint == "fail" and bad[0] > bad[1], f"pas compris : ROUGE ({tuple(round(x, 2) for x in bad)}, tint={o.view.tint}, erreur={uiw_rgb(o._fail)}, ok={uiw_rgb(o._ok)})")
+        o._back()
+        yield Wait(0.8)
+        check(o.view.tint is None and o.view.tint_mix < 0.1, "puis retour aux couleurs du thème")
+        from mentor.ui import x11
+        pos = x11.position(o)
+        if pos is not None:
+            area = x11.workarea(o)
+            check(abs(pos[0] + o.get_width() - (area[0] + area[2] - 18)) <= 2, f"orbe en bas à droite {pos}")
+        app.set_muted(True)
+        yield Wait(0.2)
+        check(app.bubble is None, "micro coupé dans Mentor : plus d'orbe")
+        app.set_muted(False)
+        yield Wait(0.3)
+        check(app.bubble is not None and app.bubble.kind == "orb", "micro rouvert : l'orbe revient")
+        settings["listen_display"] = "bubble"
+        yield Wait(0.3)
+        check(app.bubble is not None and app.bubble.kind == "bubble", "Préférences → Bulle : la bulle remplace l'orbe")
+        settings["listen_display"] = "orb"
+        yield Wait(0.3)
+        app.show_window()
+        yield Wait(0.2)
+        check(app.bubble is None, "fenêtre affichée : l'orbe s'en va")
     finally:
         tray.bar_present = old
 

@@ -83,6 +83,11 @@ class PreferencesWindow(Adw.PreferencesWindow):
         follow.set_value(settings["follow_s"])
         follow.connect("notify::value", lambda r, *_: settings.__setitem__("follow_s", int(r.get_value())))
         g.add(follow)
+        self.display_row = _choice(
+            tr("En arrière-plan"), "listen_display", [tr("Orbe"), tr("Bulle")], ["orb", "bubble"],
+            tr("Orbe : s'anime avec votre voix, vert si c'est fait, rouge sinon ; bulle : la commande reçue en toutes "
+               "lettres (fonctionnalité « Orbe ou bulle d'écoute »)"))
+        g.add(self.display_row)
         page.add(g)
         eng = Adw.PreferencesGroup(title=tr("Moteur de reconnaissance"),
                                    description=tr("Vosk {v} et le petit modèle français : tout se passe sur cet "
