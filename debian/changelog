@@ -1,3 +1,11 @@
+mentor (0.2.2~noble1) noble; urgency=medium
+
+  * Micro coupé dans le système (touche du clavier, Paramètres) : la bulle
+    d'écoute disparaît et revient quand on le rouvre ; la fenêtre et
+    l'icône de la barre l'indiquent aussi. pulseaudio-utils recommandé.
+
+ -- Tof <nourpon@gmail.com>  Fri, 04 Dec 2026 11:57:47 +0000
+
 mentor (0.2.1~noble1) noble; urgency=medium
 
   * Bulle d'écoute aux couleurs du thème (fond des vues, comme la barre du

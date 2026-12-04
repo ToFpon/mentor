@@ -2,5 +2,5 @@
 
 APP_ID = "io.github.mentor.Mentor"
 APP_NAME = "Mentor"
-VERSION = "0.2.1"
+VERSION = "0.2.2"
 __version__ = VERSION
