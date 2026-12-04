@@ -18,7 +18,8 @@ recognised on your computer with [Vosk](https://alphacephei.com/vosk/): nothing 
 - **In the background**: an icon in the top bar (microphone off / on, show, quit), started when you log in; closing
   the window only hides it. Euryclée is started in the background when a command needs it.
 - **Listening bubble** (can be switched off): a small translucent bubble at the bottom right of the screen while
-  Mentor is in the background, with a line that waves with the microphone and the command received below it.
+  Mentor is in the background, with a line that waves with the microphone and the command received below it. It
+  disappears while the microphone is muted in the system, and comes back when it is turned on again.
 - Recent commands with what was heard and what was done, examples made from your devices, a field to type a command,
   wake-word strictness, microphone choice, sounds and notifications.
 
@@ -64,7 +65,8 @@ Internet.
   l'ouverture de session ; fermer la fenêtre la cache seulement. Euryclée est lancée en arrière-plan quand une
   commande en a besoin.
 - **Bulle d'écoute** (désactivable) : une petite bulle translucide en bas à droite de l'écran quand Mentor est en
-  arrière-plan, avec une ligne qui ondule au son du micro et, dessous, la commande reçue.
+  arrière-plan, avec une ligne qui ondule au son du micro et, dessous, la commande reçue. Elle disparaît tant que
+  le micro est coupé dans le système, et revient quand on le rouvre.
 - Dernières commandes avec ce qui a été entendu et fait, exemples faits avec vos appareils, champ pour taper une
   commande, sévérité du mot d'activation, choix du micro, sons et notifications.
 

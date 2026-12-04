@@ -187,6 +187,8 @@ class MainWindow(Adw.ApplicationWindow):
             hint = shown(app.error)
         elif muted:
             hint = tr("Mentor n'écoute plus rien jusqu'à ce que vous rouvriez le micro")
+        elif app.system_muted:
+            hint = tr("Le micro est coupé dans les réglages du son : Mentor n'entend rien tant qu'il l'est")
         elif app.awake:
             hint = tr("Dites par exemple « allume le chevet »")
         elif app.state == "listening":
@@ -195,15 +197,16 @@ class MainWindow(Adw.ApplicationWindow):
             hint = ""
         self.hint_label.set_label(hint)
         self.hint_label.set_visible(bool(hint))
-        icon = "microphone-disabled-symbolic" if muted or app.state == "error" else "audio-input-microphone-symbolic"
+        off = muted or app.system_muted
+        icon = "microphone-disabled-symbolic" if off or app.state == "error" else "audio-input-microphone-symbolic"
         self.big_icon.set_from_icon_name(icon)
         for c in ("awake", "muted"):
             self.big_icon.remove_css_class(c)
         if app.awake:
             self.big_icon.add_css_class("awake")
-        elif muted:
+        elif off:
             self.big_icon.add_css_class("muted")
-        self.level_bar.set_visible(app.state == "listening" and not muted)
+        self.level_bar.set_visible(app.state == "listening" and not off)
         present = app.euryclee is not None and app.euryclee.present
         self.banner.set_title(tr("Euryclée n'est pas lancée : Mentor ne peut rien commander"))
         self.banner.set_revealed(not present and app.state != "install")

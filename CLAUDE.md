@@ -101,6 +101,12 @@ directement. Nom : Mentor, dont Athéna prend les traits pour guider Télémaque
   _NET_WM_WINDOW_TYPE_NOTIFICATION + WM_HINTS input faux (au realize ET au map : GTK réécrit WM_HINTS), hors barre
   des tâches, au-dessus ; placée en bas à droite de la zone utile (18 px) après le map, opacité 0 jusque-là (pas de
   saut). Sous Wayland : GNOME la place. Testé : `bulle` d'ui_smoke (openbox absent : position seulement sous X11).
+  Micro coupé DANS LE SYSTÈME (demande de Tof : touche du clavier, Paramètres) : bulle retirée, revient à la
+  réouverture ; état « Micro coupé dans le système », icône de la barre barrée, phrase dans la fenêtre.
+  `backend/sysmute.py` (repris du suivi du volume de Sirène) : `pactl subscribe` (« 'change' on source » /
+  « on server », jamais « source-output » : nos propres flux), puis `pactl get-source-mute` sur le micro de Mentor
+  (réglage `microphone`, sinon @DEFAULT_SOURCE@), relu quand on change de micro ; pulseaudio-utils en Recommends
+  (sans pactl : rien n'est suivi). `app.system_muted`. Testé : fin de `bulle` d'ui_smoke (faux pactl : tail -F).
 - `probe.py` (`python3 -m mentor.probe [FICHIER.wav]`, comme sirene.probe) : rejoue la dernière phrase enregistrée
   (MENTOR_DEBUG) à Vosk avec la grammaire des appareils d'Euryclée, une grammaire minimale et sans grammaire ;
   grammaire écrite dans ~/.cache/mentor/grammaire.txt. Ligne « 0. comme Mentor » : la phrase rejouée aux deux

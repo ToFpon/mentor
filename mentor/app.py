@@ -87,6 +87,8 @@ class MentorApp(Adw.Application):
         self._woke_alone = False            # « Mentor » seul entendu, commande attendue
         self._notifier = None
         self.bubble = None                  # bulle d'écoute (fonctionnalité « bubble »)
+        self.system_muted = False           # micro coupé dans le système (backend/sysmute.py)
+        self._mute_watch = None
         self.ui_listeners: list = []        # fenêtre : fn(kind)
 
     # ------------------------------------------------ démarrage
@@ -120,6 +122,9 @@ class MentorApp(Adw.Application):
         if conn is not None:
             from .backend.euryclee import Euryclee
             self.euryclee = Euryclee(conn, self._euryclee_presence)
+        from .backend.sysmute import MuteWatcher
+        self._mute_watch = MuteWatcher(self._system_mute, lambda: settings["microphone"])
+        self._mute_watch.start()
         GLib.idle_add(lambda: (self.sync_bubble(), False)[1])
         GLib.timeout_add_seconds(DESCRIBE_EVERY_S, lambda: (self.refresh_describe(), True)[1])
         self.start_engine()
@@ -189,6 +194,8 @@ class MentorApp(Adw.Application):
         self.quit()
 
     def do_shutdown(self):
+        if self._mute_watch is not None:
+            self._mute_watch.stop()
         self._hide_bubble()
         self.stop_engine()
         if self.tray is not None:
@@ -342,10 +349,16 @@ class MentorApp(Adw.Application):
         self.level = 0.0
         self.emit("state")
 
+    def _system_mute(self, muted: bool):
+        self.system_muted = muted
+        self.emit("state")                  # bulle, état de la fenêtre, icône de la barre
+
     # ------------------------------------------------ bulle d'écoute
     def sync_bubble(self):
         """Bulle montrée tant que Mentor tourne en arrière-plan (fenêtre principale cachée), fonctionnalité active."""
+        # micro coupé dans le système : bulle retirée, elle revient quand on le rouvre (demande de Tof)
         want = (features.enabled("bubble") and not self._quitting and self.state != "install"
+                and not self.system_muted
                 and (self.window is None or not self.window.get_visible()))
         if want and self.bubble is None:
             from .ui.bubble import Bubble
@@ -492,6 +505,8 @@ class MentorApp(Adw.Application):
             self.sync_bubble()
         elif key == "microphone" and self.listener is not None and self.listener.ready:
             self._start_mic()
+        if key == "microphone" and self._mute_watch is not None:
+            self._mute_watch.refresh()      # l'autre micro est peut-être coupé, lui
         elif key in ("sensitivity", "follow_s") and self.listener is not None:
             self.listener.threshold = THRESHOLDS.get(settings["sensitivity"], 0.3)
             self.listener.follow_s = float(settings["follow_s"])
@@ -517,6 +532,8 @@ class MentorApp(Adw.Application):
             return tr("Micro indisponible")
         if settings["muted"]:
             return tr("Micro coupé")
+        if self.system_muted:
+            return tr("Micro coupé dans le système")
         if self.awake:
             return tr("J'écoute votre commande…")
         return tr("À l'écoute de « Mentor »")
@@ -525,7 +542,8 @@ class MentorApp(Adw.Application):
         return self.status_text()
 
     def tray_icon(self) -> str:
-        return "microphone-disabled-symbolic" if settings["muted"] or self.state != "listening" else APP_ID
+        off = settings["muted"] or self.system_muted or self.state != "listening"
+        return "microphone-disabled-symbolic" if off else APP_ID
 
     def tray_items(self):
         from .tray import SEPARATOR, item

@@ -14,7 +14,7 @@ Architecture: all
 Depends: ${misc:Depends}, ${python3:Depends}, python3 (>= 3.10), python3-gi,
  gir1.2-gtk-4.0 (>= 4.14), gir1.2-adw-1 (>= 1.5), gir1.2-glib-2.0, gir1.2-gstreamer-1.0,
  gstreamer1.0-plugins-base, gstreamer1.0-pulseaudio
-Recommends: euryclee (>= 0.5.0), gnome-shell-extension-appindicator, sound-theme-freedesktop
+Recommends: euryclee (>= 0.5.0), gnome-shell-extension-appindicator, sound-theme-freedesktop, pulseaudio-utils
 Description: offline voice assistant for the home
  Mentor listens for its name, then for a short command in French ("Mentor,
  allume le chevet", "Mentor, aspirateur dans la cuisine"), and has it done by

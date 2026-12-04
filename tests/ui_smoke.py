@@ -37,6 +37,30 @@ from mentor.backend import vosk  # noqa: E402
 from mentor.settings import settings  # noqa: E402
 from mentor.ui import window as uiw  # noqa: E402
 
+# faux pactl (micro coupé dans le système) : « subscribe » suit le fichier events, « get-source-mute » lit mute
+PACTL = os.path.join(TMP, "pactl")
+os.makedirs(PACTL)
+with open(os.path.join(PACTL, "mute"), "w") as _f:
+    _f.write("Mute: no\n")
+open(os.path.join(PACTL, "events"), "w").close()
+with open(os.path.join(PACTL, "pactl"), "w") as _f:
+    _f.write(f"""#!/bin/sh
+case "$1" in
+  subscribe) exec tail -n0 -F "{PACTL}/events" ;;
+  get-source-mute) echo "$2" >> "{PACTL}/asked"; cat "{PACTL}/mute" ;;
+esac
+""")
+os.chmod(os.path.join(PACTL, "pactl"), 0o755)
+os.environ["PATH"] = PACTL + os.pathsep + os.environ["PATH"]
+
+
+def system_mute(on: bool):
+    with open(os.path.join(PACTL, "mute"), "w") as f:
+        f.write("Mute: yes\n" if on else "Mute: no\n")
+    with open(os.path.join(PACTL, "events"), "a") as f:
+        f.write("Event 'change' on source #57\n")
+
+
 app = MentorApp()
 errors: list[str] = []
 steps = []
@@ -251,6 +275,20 @@ def bulle(win):
         features.set_enabled("bubble", True)
         yield Wait(0.2)
         check(app.bubble is not None, "réactivée : la bulle revient")
+        # micro coupé dans le système (demande de Tof) : la bulle disparaît, puis revient
+        system_mute(True)
+        yield Wait(3, until=lambda: app.system_muted)
+        check(app.system_muted and app.bubble is None, "micro coupé dans le système : plus de bulle")
+        check(app.status_text() == uiw.tr("Micro coupé dans le système")
+              and app.tray_icon() == "microphone-disabled-symbolic", "état et icône de la barre : micro coupé")
+        system_mute(False)
+        yield Wait(3, until=lambda: not app.system_muted and app.bubble is not None)
+        check(not app.system_muted and app.bubble is not None, "micro rouvert : la bulle revient")
+        settings["microphone"] = "alsa_input.usb-micro"
+        yield Wait(2, until=lambda: "alsa_input.usb-micro" in open(os.path.join(PACTL, "asked")).read())
+        check("alsa_input.usb-micro" in open(os.path.join(PACTL, "asked")).read(),
+              "micro choisi dans les Préférences : c'est lui qu'on suit")
+        settings["microphone"] = ""
         app.show_window()
         yield Wait(0.2)
         check(app.bubble is None and win.get_visible(), "fenêtre affichée : la bulle s'en va")

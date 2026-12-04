@@ -12,7 +12,7 @@ msgstr ""
 msgid "Je n'ai pas compris"
 msgstr "Das habe ich nicht verstanden"
 
-#: mentor/app.py:522
+#: mentor/app.py:539
 msgid "À l'écoute de « Mentor »"
 msgstr "Hört auf „Mentor“"
 
@@ -20,31 +20,35 @@ msgstr "Hört auf „Mentor“"
 msgid "Démarrer sans fenêtre, dans la barre du haut"
 msgstr "Ohne Fenster starten, in der oberen Leiste"
 
-#: mentor/app.py:513
+#: mentor/app.py:528
 msgid "Moteur de reconnaissance à installer"
 msgstr "Spracherkennung muss installiert werden"
 
-#: mentor/app.py:515
+#: mentor/app.py:530
 msgid "Préparation…"
 msgstr "Wird vorbereitet…"
 
-#: mentor/app.py:517
+#: mentor/app.py:532
 msgid "Micro indisponible"
 msgstr "Mikrofon nicht verfügbar"
 
-#: mentor/app.py:519 mentor/ui/bubble.py:133
+#: mentor/app.py:534 mentor/ui/bubble.py:133
 msgid "Micro coupé"
 msgstr "Mikrofon aus"
 
-#: mentor/app.py:521
+#: mentor/app.py:536
+msgid "Micro coupé dans le système"
+msgstr "Mikrofon im System stummgeschaltet"
+
+#: mentor/app.py:538
 msgid "J'écoute votre commande…"
 msgstr "Ich höre Ihren Befehl…"
 
-#: mentor/app.py:556
+#: mentor/app.py:574
 msgid "Reconnaissance vocale"
 msgstr "Spracherkennung"
 
-#: mentor/app.py:559
+#: mentor/app.py:577
 msgid "Remerciements"
 msgstr "Dank"
 
@@ -56,39 +60,39 @@ msgstr "Ich habe nur „Mentor“ gehört"
 msgid "Je ne connais pas cette scène"
 msgstr "Diese Szene kenne ich nicht"
 
-#: mentor/app.py:160
+#: mentor/app.py:165
 msgid "Mentor se lancera à l'ouverture de session (Préférences pour changer)"
 msgstr "Mentor startet bei der Anmeldung (in den Einstellungen änderbar)"
 
-#: mentor/app.py:413
+#: mentor/app.py:426
 msgid "Pas de bus de session"
 msgstr "Kein Sitzungsbus"
 
-#: mentor/app.py:425
+#: mentor/app.py:438
 msgid "Aucun appareil à commander"
 msgstr "Kein Gerät zu steuern"
 
-#: mentor/app.py:432
+#: mentor/app.py:445
 msgid "Euryclée n'est pas lancée"
 msgstr "Euryclée läuft nicht"
 
-#: mentor/app.py:441
+#: mentor/app.py:454
 msgid "Euryclée ne répond pas"
 msgstr "Euryclée antwortet nicht"
 
-#: mentor/app.py:554
+#: mentor/app.py:572
 msgid "Votre maison à la voix, sans Internet"
 msgstr "Ihr Zuhause per Sprache, ohne Internet"
 
-#: mentor/app.py:247
+#: mentor/app.py:254
 msgid "Micro introuvable"
 msgstr "Kein Mikrofon gefunden"
 
-#: mentor/app.py:534
+#: mentor/app.py:552
 msgid "Afficher Mentor"
 msgstr "Mentor anzeigen"
 
-#: mentor/app.py:535 mentor/ui/window.py:61
+#: mentor/app.py:553 mentor/ui/window.py:61
 msgid "Quitter"
 msgstr "Beenden"
 
@@ -104,31 +108,31 @@ msgstr "„{0}“ ein- oder ausschalten?"
 msgid "« {0} » ne règle pas sa luminosité"
 msgstr "„{0}“ kann seine Helligkeit nicht ändern"
 
-#: mentor/app.py:426
+#: mentor/app.py:439
 msgid "{n} appareil allumé"
 msgid_plural "{n} appareils allumés"
 msgstr[0] "{n} Gerät eingeschaltet"
 msgstr[1] "{n} Geräte eingeschaltet"
 
-#: mentor/app.py:427
+#: mentor/app.py:440
 msgid "{n} appareil éteint"
 msgid_plural "{n} appareils éteints"
 msgstr[0] "{n} Gerät ausgeschaltet"
 msgstr[1] "{n} Geräte ausgeschaltet"
 
-#: mentor/app.py:533
+#: mentor/app.py:551
 msgid "Rouvrir le micro"
 msgstr "Mikrofon wieder einschalten"
 
-#: mentor/app.py:533
+#: mentor/app.py:551
 msgid "Couper le micro"
 msgstr "Mikrofon ausschalten"
 
-#: mentor/app.py:314
+#: mentor/app.py:321
 msgid "Commande incomplète : la suite n'est pas venue"
 msgstr "Unvollständiger Befehl: der Rest kam nicht"
 
-#: mentor/app.py:316
+#: mentor/app.py:323
 msgid "« Mentor » entendu, mais pas de commande ensuite"
 msgstr "„Mentor“ gehört, aber danach kein Befehl"
 
@@ -161,7 +165,10 @@ msgid ""
 "Une petite bulle translucide en bas à droite de l'écran quand Mentor est en "
 "arrière-plan : une ligne qui ondule avec le son du micro, et la commande "
 "reçue"
-msgstr "Eine kleine durchscheinende Blase unten rechts auf dem Bildschirm, während Mentor im Hintergrund läuft: eine Linie, die mit dem Mikrofonklang schwingt, und der empfangene Befehl"
+msgstr ""
+"Eine kleine durchscheinende Blase unten rechts auf dem Bildschirm, während "
+"Mentor im Hintergrund läuft: eine Linie, die mit dem Mikrofonklang schwingt, "
+"und der empfangene Befehl"
 
 #: mentor/features.py:41
 msgid "Icône dans la barre du haut"
@@ -315,7 +322,7 @@ msgstr "Mentor, aspirateur, rentre à la base"
 msgid "À propos de Mentor"
 msgstr "Über Mentor"
 
-#: mentor/ui/window.py:208
+#: mentor/ui/window.py:211
 msgid "Euryclée n'est pas lancée : Mentor ne peut rien commander"
 msgstr "Euryclée läuft nicht: Mentor kann nichts steuern"
 
@@ -380,23 +387,23 @@ msgstr "Mikrofon ausschalten (Strg+M)"
 msgid "Mentor n'écoute plus rien jusqu'à ce que vous rouvriez le micro"
 msgstr "Mentor hört nichts, bis Sie das Mikrofon wieder einschalten"
 
-#: mentor/ui/window.py:217
+#: mentor/ui/window.py:220
 msgid "Entendu : « {0} »"
 msgstr "Gehört: „{0}“"
 
-#: mentor/ui/window.py:220
+#: mentor/ui/window.py:223
 msgid "pas de « Mentor »"
 msgstr "kein „Mentor“"
 
-#: mentor/ui/window.py:267
+#: mentor/ui/window.py:270
 msgid "Aucune commande pour l'instant"
 msgstr "Noch kein Befehl"
 
-#: mentor/ui/window.py:268
+#: mentor/ui/window.py:271
 msgid "Ce que vous dites après « Mentor » s'affichera ici, réussi ou non"
 msgstr "Was Sie nach „Mentor“ sagen, erscheint hier, ob erfolgreich oder nicht"
 
-#: mentor/ui/window.py:283
+#: mentor/ui/window.py:286
 msgid "Euryclée n'est pas installée"
 msgstr "Euryclée ist nicht installiert"
 
@@ -425,8 +432,10 @@ msgid "Menu principal"
 msgstr "Hauptmenü"
 
 #: mentor/ui/window.py:191
-msgid "Dites par exemple « allume le chevet »"
-msgstr "Sagen Sie zum Beispiel „allume le chevet“"
+msgid ""
+"Le micro est coupé dans les réglages du son : Mentor n'entend rien tant "
+"qu'il l'est"
+msgstr "Das Mikrofon ist in den Toneinstellungen stummgeschaltet: Mentor hört nichts, solange es so bleibt"
 
 #: mentor/ui/window.py:89
 msgid ""
@@ -443,19 +452,23 @@ msgid "Processeur non pris en charge par Vosk : {0}"
 msgstr "Prozessor wird von Vosk nicht unterstützt: {0}"
 
 #: mentor/ui/window.py:193
-msgid "Dites « Mentor », puis votre commande"
-msgstr "Sagen Sie „Mentor“, dann Ihren Befehl"
+msgid "Dites par exemple « allume le chevet »"
+msgstr "Sagen Sie zum Beispiel „allume le chevet“"
 
-#: mentor/ui/window.py:247
+#: mentor/ui/window.py:250
 msgid "Mot inconnu : {0}"
 msgid_plural "Mots inconnus : {0}"
 msgstr[0] "Unbekanntes Wort: {0}"
 msgstr[1] "Unbekannte Wörter: {0}"
 
-#: mentor/ui/window.py:222
+#: mentor/ui/window.py:195
+msgid "Dites « Mentor », puis votre commande"
+msgstr "Sagen Sie „Mentor“, dann Ihren Befehl"
+
+#: mentor/ui/window.py:225
 msgid "« Mentor » pas assez sûr ({0} %)"
 msgstr "„Mentor“ nicht sicher genug ({0} %)"
 
-#: mentor/ui/window.py:299
+#: mentor/ui/window.py:302
 msgid "Échec : {0}"
 msgstr "Fehlgeschlagen: {0}"
