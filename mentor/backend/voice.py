@@ -40,6 +40,9 @@ VOICE_FILES = {
 }
 VOICE_MB = 89                       # programme + voix, pour le bouton « Installer »
 AFTER_S = 0.35                      # écoute rouverte un peu après la fin (écho de la pièce)
+# Silence posé AVANT chaque phrase : vu chez Tof, « Salle de bain allumé » entendu « de bain allumé » — la sortie
+# son (PipeWire, et plus encore un casque Bluetooth) se réveille au début de la lecture et en mange le début.
+LEAD_S = 0.6
 
 
 def piper_dir() -> str:
@@ -132,6 +135,18 @@ def spoken(text: str) -> str:
 
 # ------------------------------------------------------------------ voix
 
+def pad_wav(path: str, lead_s: float = LEAD_S):
+    """Ajoute `lead_s` secondes de silence au début du .wav (même format), réécrit sur place."""
+    import wave
+    with wave.open(path, "rb") as r:
+        params = r.getparams()
+        frames = r.readframes(r.getnframes())
+    silence = b"\0" * (int(params.framerate * lead_s) * params.sampwidth * params.nchannels)
+    with wave.open(path, "wb") as w:
+        w.setparams(params)
+        w.writeframes(silence + frames)
+
+
 def _end(p: Optional[subprocess.Popen]):
     """Piper arrêté pour de bon : processus attendu, tuyaux fermés."""
     if p is None:
@@ -222,6 +237,8 @@ class Speaker:
                 path, engine = self._piper(text), "piper"
             if path is None and espeak():
                 path, engine = self._espeak(text), "espeak-ng"
+            if path is not None:
+                pad_wav(path)
         except Exception:                                # noqa: BLE001 — une voix qui échoue ne bloque rien
             path = None
         GLib.idle_add(lambda: (self._play(text, path, engine), False)[1])

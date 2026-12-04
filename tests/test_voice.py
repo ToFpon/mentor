@@ -54,6 +54,24 @@ class SpokenTest(unittest.TestCase):
         self.assertEqual(voice.spoken("  "), ".")
 
 
+class PadTest(unittest.TestCase):
+    def test_silence_before(self):
+        """« Salle de bain allumé » entendu « de bain allumé » chez Tof : la sortie son mangeait le début."""
+        import wave
+        path = os.path.join(TMP, "p.wav")
+        with wave.open(path, "wb") as w:
+            w.setnchannels(1)
+            w.setsampwidth(2)
+            w.setframerate(22050)
+            w.writeframes(b"\x10\x00" * 2205)
+        voice.pad_wav(path, 0.5)
+        with wave.open(path, "rb") as r:
+            self.assertEqual((r.getframerate(), r.getnchannels(), r.getnframes()), (22050, 1, 11025 + 2205))
+            data = r.readframes(r.getnframes())
+        self.assertEqual(data[:22050], b"\0" * 22050)
+        self.assertEqual(data[-2:], b"\x10\x00")
+
+
 class InstallVoiceTest(unittest.TestCase):
     def setUp(self):
         b = io.BytesIO()
