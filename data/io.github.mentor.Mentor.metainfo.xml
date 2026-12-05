@@ -69,6 +69,14 @@
   </requires>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.6.0" date="2026-12-05">
+      <description>
+        <ul>
+          <li>Answers in proper French: a small dictionary of rooms and household objects gives each name its gender ("La cuisine est allumée", "Il fait 21 degrés dans la salle de bain")</li>
+          <li>Speech recognition only offers the right article for known names</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.5.0" date="2026-12-05">
       <description>
         <ul>

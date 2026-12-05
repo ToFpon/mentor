@@ -1,3 +1,13 @@
+mentor (0.6.0~noble1) noble; urgency=medium
+
+  * Réponses accordées en français : un petit dictionnaire des pièces et
+    objets de la maison donne son genre à chaque nom (« La cuisine est
+    allumée », « Il fait 21 degrés dans la salle de bain »).
+  * La reconnaissance ne propose plus que le bon article pour les noms
+    connus.
+
+ -- Tof <nourpon@gmail.com>  Sat, 05 Dec 2026 12:04:10 +0000
+
 mentor (0.5.0~noble1) noble; urgency=medium
 
   * Questions : température et humidité d'une pièce, portes et fenêtres

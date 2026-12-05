@@ -228,7 +228,7 @@ de 512 caractères. Paquet vérifié ici : dpkg-buildpackage, lintian sans remar
    FAIT et publié en 0.4.0 (validé par Tof : « nickel », « one shot ») : réponse à voix haute, Piper + voix « siwis ».
    FAIT et publié en 0.5.0 (validé par Tof : « bien comprises, réponses fiables ») : questions (température,
    humidité, portes et fenêtres, état d'une lampe, lumières allumées), avec Euryclée 0.8.1.
-   FAIT (à publier sur « on publie ») : phrases accordées en genre (dictionnaire de la maison), seul bon article
-   dans la grammaire ; avec Euryclée (impulse_outlets dans Describe).
+   FAIT et publié en 0.6.0 (validé par Tof : « parfait ») : phrases accordées en genre (dictionnaire de la maison),
+   seul bon article dans la grammaire ; avec Euryclée 0.8.3 (impulse_outlets dans Describe).
 3. Plus tard (idées) : commandes en anglais et en allemand (modèles Vosk
    small-en / small-de + règles), autres cibles (Ithaca, Nausicaa par MPRIS).
