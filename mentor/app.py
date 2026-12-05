@@ -55,6 +55,8 @@ def reason_text(e: commands.NotUnderstood) -> str:
         "missing_verb": tr("Allumer ou éteindre « {0} » ?").format(e.detail),
         "not_dimmable": tr("« {0} » ne règle pas sa luminosité").format(e.detail),
         "unknown_scene": tr("Je ne connais pas cette scène"),
+        "unknown_question": tr("Je n'ai pas compris la question"),
+        "no_sensor": tr("Euryclée ne connaît aucun capteur pour ça"),
     }.get(e.code, tr("Je n'ai pas compris"))
 
 
@@ -437,6 +439,9 @@ class MentorApp(Adw.Application):
         if not self.euryclee.present:
             self._wait_euryclee(cmd, text)
             return
+        if cmd.action == "question":                     # valeurs relues MAINTENANT : jamais celles d'il y a 5 min
+            self.euryclee.describe(lambda data, err: self._answered(text, cmd, data, err))
+            return
         self.euryclee.execute(cmd, lambda ok, msg: self._result(text, ok, self._message(cmd, ok, msg)))
 
     def _message(self, cmd: commands.Command, ok: bool, msg: str) -> str:
@@ -470,10 +475,18 @@ class MentorApp(Adw.Application):
         self._pending = None
         self.run_command(text)                           # comprise de nouveau, avec les appareils connus
 
-    def _result(self, heard: str, ok: bool, message: str):
+    def _answered(self, heard: str, cmd, data, err):
+        from . import answers
+        if err is not None or data is None:
+            self._result(heard, False, tr("Euryclée ne répond pas"), question=True)
+            return
+        ok, msg = answers.answer(cmd, data)
+        self._result(heard, ok, msg, question=True)
+
+    def _result(self, heard: str, ok: bool, message: str, question: bool = False):
         self.history.insert(0, Entry(time.time(), heard, ok, message))
         del self.history[HISTORY:]
-        if not self.say(message, ok):                    # la voix remplace le son de fin
+        if not self.say(message, ok, question=question):                    # la voix remplace le son de fin
             self._sound("ok" if ok else "fail")
         if self.bubble is not None:
             self.bubble.result(heard, ok, message)
@@ -485,10 +498,12 @@ class MentorApp(Adw.Application):
         self.emit("history")
 
     # ------------------------------------------------ voix (demande de Tof)
-    def say(self, message: str, ok: bool = True, force: bool = False) -> bool:
-        """Dit le résultat (fonctionnalité « voice », réglage `voice_mode`). Vrai si une voix va le dire."""
+    def say(self, message: str, ok: bool = True, force: bool = False, question: bool = False) -> bool:
+        """Dit le résultat (fonctionnalité « voice », réglage `voice_mode`). Vrai si une voix va le dire. La réponse à
+        une question est toujours dite (« seulement quand ça rate » ne vaut que pour les commandes)."""
         from .backend import voice
-        if not force and (not features.enabled("voice") or (ok and settings["voice_mode"] == "errors")):
+        if not force and (not features.enabled("voice")
+                          or (ok and settings["voice_mode"] == "errors" and not question)):
             return False
         if not voice.available():
             return False

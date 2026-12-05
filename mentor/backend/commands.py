@@ -11,7 +11,13 @@ Règles (en français pour l'instant ; les mots de liaison « le », « la », �
   portable de Tof gère sa charge) ; « les prises », « les interrupteurs » → ces onglets ;
 - aspirateur (« aspirateur », son nom, ou un verbe qui n'appartient qu'à lui) : nettoyer telles pièces, lancer,
   pause, retour à la base, « où es-tu » ;
-- « scène <nom> » ou « lance <nom de scène> ».
+- « scène <nom> » ou « lance <nom de scène> » ;
+- QUESTIONS (demande de Tof), reconnues à leurs mots (« quelle », « combien », « est-ce que », « est »…) et
+  traitées AVANT tout le reste — une question ne commande jamais rien : « quelle température dans la salle de
+  bain ? », « quelle humidité… », « est-ce que la porte d'entrée est fermée ? », « est-ce que le chevet est
+  allumé ? », « quelles lumières sont allumées ? », « qu'est-ce qui est ouvert ? ». Seuls les CAPTEURS répondent
+  aux questions de température et d'ouverture : « Salle de bain » (interrupteur) et « Salle de bain »
+  (thermomètre) ne se gênent pas.
 Un appareil se désigne par une partie de son nom (« salon » pour « Plafonnier salon ») si elle est sans ambiguïté.
 """
 
@@ -46,6 +52,14 @@ UNITS = {"zéro": 0, "un": 1, "une": 1, "deux": 2, "trois": 3, "quatre": 4, "cin
          "seize": 16, "vingt": 20, "vingts": 20, "trente": 30, "quarante": 40, "cinquante": 50, "soixante": 60,
          "cent": 100}
 PERCENT = {"pour", "cent", "pourcent", "pourcents", "pourcentage", "%"}
+QUESTION = {"quelle", "quel", "quelles", "quels", "combien", "est-ce", "est", "sont", "qu'est-ce", "est-il",
+            "est-elle", "fait-il"}
+Q_TEMP = {"température", "chaud", "froid", "degrés", "combien"}
+Q_HUMID = {"humidité"}
+Q_OPEN = {"ouvert", "ouverte", "ouverts", "ouvertes"}
+Q_CLOSED = {"fermé", "fermée", "fermés", "fermées"}
+Q_LIT = {"allumé", "allumée", "allumés", "allumées"}
+Q_DARK = {"éteint", "éteinte", "éteints", "éteintes"}
 
 
 def fold(text: str) -> str:
@@ -172,13 +186,20 @@ class Catalog:
     vacuums: list = field(default_factory=list)
     rooms: list = field(default_factory=list)
     scenes: list = field(default_factory=list)
+    climates: list = field(default_factory=list)     # thermomètres (questions de température / d'humidité)
+    contacts: list = field(default_factory=list)     # portes et fenêtres (questions « ouvert ? »)
 
     @classmethod
     def from_describe(cls, d: dict, lexicon: Optional[set] = None) -> "Catalog":
         c = cls()
         for dev in d.get("devices") or []:
+            if dev.get("kind") in ("climate", "contact"):     # ne se commandent pas, répondent aux questions
+                name = dev.get("name") or ""
+                (c.climates if dev["kind"] == "climate" else c.contacts).append(
+                    Target(dev["kind"], dev["id"], name, words_of(name, lexicon)))
+                continue
             if dev.get("tab") not in ("lights", "switches", "plugs"):
-                continue                          # capteurs, sécurité, boutons : rien à commander
+                continue                          # sécurité, boutons : rien à commander
             name = dev.get("name") or ""
             c.devices.append(Target("device", dev["id"], name, words_of(name, lexicon), tab=dev["tab"],
                                     dimmable="brightness" in dev))
@@ -195,7 +216,7 @@ class Catalog:
         return c
 
     def all_targets(self) -> list:
-        return self.devices + self.vacuums + self.rooms + self.scenes
+        return self.devices + self.vacuums + self.rooms + self.scenes + self.climates + self.contacts
 
 
 GRAMMAR_NUMBERS = (5, 10, 15, 20, 25, 30, 40, 50, 60, 70, 75, 80, 90, 100)
@@ -247,7 +268,37 @@ def grammar(catalog: Catalog) -> list[str]:
     for sc in catalog.scenes:
         n = " ".join(sc.words)
         out |= {f"scène {n}", f"lance {n}", f"active {n}", n}
+    out |= _question_grammar(catalog, names)
     return sorted(out)
+
+
+def _question_grammar(catalog: Catalog, device_names: set) -> set:
+    """Morceaux des questions (Vosk les enchaîne comme ceux des commandes)."""
+    out = {"est-ce que", "est-ce qu'il", "qu'est-ce qui est", "qu'est-ce qui est allumé", "qu'est-ce qui est ouvert",
+           "est ouverte", "est ouvert", "est fermée", "est fermé", "est allumée", "est allumé", "est éteinte",
+           "est éteint", "sont ouvertes", "sont fermées", "sont allumées", "sont éteintes", "tout est fermé",
+           "tout est éteint"}
+    if catalog.climates:
+        out |= {"quelle température", "quelle est la température", "quelle température fait-il", "il fait combien",
+                "combien fait-il", "quelle humidité", "quelle est l'humidité", "la température", "l'humidité"}
+    if catalog.contacts:
+        out |= {"quelles fenêtres sont ouvertes", "quelles portes sont ouvertes", "les fenêtres", "les portes"}
+    out |= {"quelles lumières sont allumées", "quelles lampes sont allumées"}
+    for t in catalog.climates + catalog.contacts:
+        for n in _with_articles(t.words):
+            out.add(n)
+            out.add(f"dans {n}")
+            if n.startswith("le "):
+                out.add("du " + n[3:])
+            elif n.startswith("la ") or n.startswith("l'"):
+                out.add("de " + n)
+        sig = significant(t.words)
+        if len(sig) > 1:
+            for w in sig:
+                out |= _with_articles([w])
+    # PAS de phrases entières « le chevet est éteint » : essayé, elles faisaient concurrence aux commandes (« aspirateur
+    # dans la cuisine » entendu « aspirateur dans la allumé »). Fin perdue → `_question` donne l'état quand même.
+    return out | device_names
 
 
 def vocabulary(catalog: Catalog) -> set[str]:
@@ -273,7 +324,7 @@ def unhearable(catalog: Catalog, lexicon: set) -> list[tuple[str, list]]:
 
 @dataclass
 class Command:
-    action: str                     # power, outlet, brightness, tab, vacuum, rooms, scene
+    action: str                     # power, outlet, brightness, tab, vacuum, rooms, scene, question
     target: str = ""                # identifiant (appareil, aspirateur, scène) ou onglet
     on: bool = True
     value: int = 0                  # luminosité, ou numéro de touche
@@ -343,6 +394,10 @@ def parse(text: str, catalog: Catalog) -> Command:
         raise NotUnderstood("empty")
     s = set(said)
 
+    # --- questions : AVANT tout le reste, et jamais une commande (« est-ce que le chevet est éteint ? »)
+    if s & QUESTION:
+        return _question(said, s, catalog)
+
     # --- aspirateur
     vac_named = _match(catalog.vacuums, said) if catalog.vacuums else []
     rooms = _match(catalog.rooms, said) if catalog.rooms else []
@@ -401,3 +456,31 @@ def parse(text: str, catalog: Catalog) -> Command:
         if scene is not None:
             return Command("scene", scene.id, label=scene.name)
     raise NotUnderstood("unknown")
+
+
+def _question(said: list, s: set, catalog: Catalog) -> Command:
+    """Command(action="question", target=sorte, names=[identifiants visés ou rien = tous], value=état demandé).
+    Sortes : temperature, humidity, contact (value 1 = « ouvert ? », 0 = « fermé ? »), state (allumé ?), lights."""
+    def pick(targets):
+        found = _match(targets, said)
+        return [t.id for t in found]
+    if s & Q_HUMID and catalog.climates:
+        return Command("question", "humidity", names=pick(catalog.climates))
+    if s & (Q_TEMP - {"combien"}) or ("combien" in s and s & {"fait", "fait-il"}):
+        if not catalog.climates:
+            raise NotUnderstood("no_sensor")
+        return Command("question", "temperature", names=pick(catalog.climates))
+    if s & (Q_OPEN | Q_CLOSED) or s & {"porte", "portes", "fenêtre", "fenêtres"}:
+        if not catalog.contacts:
+            raise NotUnderstood("no_sensor")
+        return Command("question", "contact", names=pick(catalog.contacts), value=0 if s & Q_CLOSED else 1)
+    devices = [t for t in _match(catalog.devices, said) if t.kind == "device"]
+    if s & (Q_LIT | Q_DARK):
+        if devices and not s & {"lumières", "lampes", "tout"}:
+            t = _one(devices, "device")
+            return Command("question", "state", names=[t.id], value=0 if s & Q_DARK else 1, label=t.name)
+        return Command("question", "lights")
+    if devices:                       # « est-ce que le chevet… » (la fin perdue) : son état, rien de commandé
+        t = _one(devices, "device")
+        return Command("question", "state", names=[t.id], label=t.name)
+    raise NotUnderstood("unknown_question")

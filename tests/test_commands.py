@@ -133,6 +133,81 @@ class ParseTest(unittest.TestCase):
             p("éteins la fenêtre")                                       # un capteur ne se commande pas
 
 
+class QuestionTest(unittest.TestCase):
+    """Questions (demande de Tof) — crainte de Tof : « allume la salle de bain » et « quelle température dans la
+    salle de bain » ne doivent pas s'entrechoquer. Une question ne commande JAMAIS rien."""
+
+    def test_temperature(self):
+        for text in ("quelle température dans la salle de bain", "quelle est la température de la salle de bain",
+                     "mentor il fait combien dans la salle de bain"):
+            q = p(text)
+            self.assertEqual((q.action, q.target, q.names), ("question", "temperature", ["t1"]), text)
+        self.assertEqual(p("quelle température fait-il").names, [], "aucune pièce : tous les thermomètres")
+        q = p("quelle humidité dans la chambre")
+        self.assertEqual((q.target, q.names), ("humidity", ["t2"]), "le thermomètre, pas la prise chambre")
+
+    def test_same_name_switch_and_sensor(self):
+        cmd = p("allume la salle de bain")
+        self.assertEqual((cmd.action, cmd.target, cmd.on), ("power", "s2", True), "la commande reste une commande")
+        q = p("quelle température dans la salle de bain")
+        self.assertEqual((q.action, q.names), ("question", ["t1"]))
+
+    def test_open_closed(self):
+        q = p("est-ce que la porte d'entrée est fermée")
+        self.assertEqual((q.target, q.names, q.value), ("contact", ["z2"], 0))
+        q = p("est-ce que la fenêtre chambre est ouverte")
+        self.assertEqual((q.target, q.names, q.value), ("contact", ["z1"], 1))
+        q = p("quelles fenêtres sont ouvertes")
+        self.assertEqual((q.target, q.names), ("contact", []))
+        self.assertEqual(p("qu'est-ce qui est ouvert").target, "contact")
+
+    def test_state_never_commands(self):
+        q = p("est-ce que le chevet est éteint")
+        self.assertEqual((q.action, q.target, q.names, q.value), ("question", "state", ["l2"], 0),
+                         "« éteint » ne l'éteint pas : c'est une question")
+        q = p("est-ce que le chevet est allumé")
+        self.assertEqual((q.target, q.value), ("state", 1))
+        self.assertEqual(p("quelles lumières sont allumées").target, "lights")
+        self.assertEqual(p("qu'est-ce qui est allumé").target, "lights")
+        with self.assertRaises(c.NotUnderstood) as e:
+            p("est-ce que le grille-pain")
+        self.assertEqual(e.exception.code, "unknown_question")
+
+    def test_answers(self):
+        from mentor import answers
+        from mentor.i18n import tr
+        a = lambda text, d=DESCRIBE: answers.answer(p(text), d)
+        deg = lambda n, t: tr("{name} : {t} degrés").format(name=n, t=t)
+        self.assertEqual(a("quelle température dans la salle de bain"), (True, deg("Salle de bain", "21,4")))
+        self.assertEqual(a("quelle température fait-il"),
+                         (True, deg("Salle de bain", "21,4") + ", " + deg("Chambre", "19")))
+        self.assertEqual(a("quelle humidité dans la chambre"),
+                         (True, tr("{name} : {h} % d'humidité").format(name="Chambre", h="55")))
+        self.assertEqual(a("est-ce que la porte d'entrée est fermée"),
+                         (True, tr("{name} : c'est fermé").format(name="Porte d'entrée")))
+        self.assertEqual(a("quelles fenêtres sont ouvertes"),
+                         (True, tr("Ouvert : {names}").format(names="Fenêtre chambre")))
+        self.assertEqual(a("est-ce que le chevet est allumé"), (True, tr("{name} : c'est éteint").format(name="Chevet")))
+        self.assertEqual(a("quelles lumières sont allumées"),
+                         (True, tr("Allumé : {names}").format(names="Plafonnier salon, Cuisine")))
+        import copy
+        d = copy.deepcopy(DESCRIBE)
+        for dev in d["devices"]:
+            if dev["id"] == "z1":
+                dev["open"] = False
+            if dev["id"] == "t1":
+                dev["temperature"] = None
+        self.assertEqual(a("qu'est-ce qui est ouvert", d), (True, tr("Tout est fermé")))
+        self.assertEqual(a("quelle température dans la salle de bain", d),
+                         (True, tr("{name} : pas encore de mesure").format(name="Salle de bain")))
+
+    def test_grammar(self):
+        g = c.grammar(CAT)
+        for phrase in ("quelle température", "dans la salle de bain", "de la salle de bain", "est-ce que",
+                       "la porte d'entrée", "est fermée", "quelles lumières sont allumées", "il fait combien"):
+            self.assertIn(phrase, g, phrase)
+
+
 class TuneModelTest(unittest.TestCase):
     def test_endpoints(self):
         import tempfile
@@ -165,7 +240,7 @@ class VocabularyTest(unittest.TestCase):
         for w in ("mentor", "allume", "éteins", "chevet", "plafonnier", "porche", "séjour", "salle", "bain",
                   "vingt-cinq", "cinquante", "bonne", "nuit", "aspirateur"):
             self.assertIn(w, v, w)
-        self.assertNotIn("fenêtre", v)                                   # capteurs : pas dans la grammaire
+        self.assertIn("fenêtre", v)                    # capteurs : dans la grammaire pour les QUESTIONS seulement
         g = c.grammar(CAT)
         for phrase in ("mentor", "allume le chevet", "éteins la prise chambre", "mets le salon", "à cinquante pour cent",
                        "l'entrée", "aspirateur dans la cuisine", "nettoie la salle de bain", "scène bonne nuit",

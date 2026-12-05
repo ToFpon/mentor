@@ -222,6 +222,22 @@ class RealRecognitionTest(unittest.TestCase):
             c = self.command(text)
             self.assertEqual((c.action, c.target), want, text)
 
+    def test_spoken_questions(self):
+        """Crainte de Tof : commandes et questions sur le MÊME nom (« Salle de bain » : interrupteur et thermomètre)
+        ne doivent pas s'entrechoquer. Phrases dites par espeak, mélangées."""
+        for text, want in (
+                ("Mentor, quelle température dans la salle de bain", ("question", "temperature", ["t1"])),
+                ("Mentor, allume la salle de bain", ("power", "s2", None)),
+                ("Mentor, est-ce que la porte d'entrée est fermée", ("question", "contact", ["z2"])),
+                ("Mentor, éteins la salle de bain", ("power", "s2", None)),
+                ("Mentor, quelle est la température de la chambre", ("question", "temperature", ["t2"])),
+                ("Mentor, est-ce que le chevet est éteint", ("question", "state", ["l2"])),
+                ("Mentor, éteins le chevet", ("power", "l2", None)),
+                ("Mentor, quelles lumières sont allumées", ("question", "lights", []))):
+            c = self.command(text)
+            got = (c.action, c.target, c.names) if c.action == "question" else (c.action, c.target, None)
+            self.assertEqual(got, want, text)
+
     def test_wake_then_command(self):
         ev = self.say("Mentor")
         self.assertIn(("wake", None), ev)

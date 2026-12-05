@@ -51,6 +51,22 @@ directement. Nom : Mentor, dont Athéna prend les traits pour guider Télémaque
   (respiration) … chevet » coupé avant la fin ; Vosk 0.3.45 n'a pas d'API pour ça (set_endpointer_delays : 0.3.47).
   Tests : 2,5 s de silence après chaque phrase d'espeak (sinon la phrase déborde sur le test suivant).
   Journal de Kaldi au niveau -2 (erreurs) : à -1, un avertissement par morceau de grammaire contenant un mot inconnu.
+- QUESTIONS (demande de Tof, qui craignait que « allume la salle de bain » et « quelle température dans la salle de
+  bain » s'entrechoquent) : `commands._question`, testé AVANT tout le reste dès qu'un mot de question est dit
+  (`QUESTION` : quelle, combien, est-ce, est, sont…) — une question ne commande JAMAIS rien, et une question pas
+  comprise → « Je n'ai pas compris la question » (pas de repli sur les commandes). Sortes : temperature / humidity
+  (thermomètres `Catalog.climates`, aucun nommé = tous), contact (`Catalog.contacts` ; nommé : « c'est ouvert /
+  fermé », sinon la liste des ouverts), state (lampe nommée ; aussi quand la fin « est éteint » est perdue, vu avec
+  espeak), lights (« quelles lumières sont allumées »). Seuls les CAPTEURS répondent aux questions de température
+  / d'ouverture : l'interrupteur « Salle de bain » et le thermomètre « Salle de bain » ne se gênent pas (testé).
+  Grammaire : morceaux de questions + noms des capteurs (« dans la salle de bain », « de la chambre »…). ESSAYÉ ET
+  RETIRÉ : des phrases entières « le chevet est éteint » → elles faisaient concurrence aux commandes (« aspirateur
+  dans la cuisine » entendu « … dans la allumé »). Réponse : `app._answered` relit Describe AU MOMENT de la question
+  (valeurs fraîches), `answers.answer` (phrases neutres en genre : « Porte d'entrée : c'est fermé », « Salle de
+  bain : 21,4 degrés »), dite même en « seulement quand ça rate » (`say(question=True)`). Euryclée (0.8.0+) met
+  temperature / humidity / open / impulse dans Describe. Testé : `QuestionTest`, `test_spoken_questions` (espeak :
+  questions et commandes sur le même nom, mélangées), `commandes_tapees` d'ui_smoke (aucun appel hors Describe).
+  Limite : la toute première phrase d'un écouteur neuf perd parfois un mot (déjà le cas avant, vu en test).
 - `backend/listener.py` : DEUX écouteurs Vosk qui entendent TOUT, en continu, sur une horloge commune (secondes de
   son reçues, décalée de la création de chacun) : (1) « mentor » seul (grammaire ["mentor", "[unk]"]), (2) les
   commandes (grammaire des appareils, sans « mentor »). Vu chez Tof (`mentor.probe`) : avec UNE grammaire, « mentor »
@@ -199,5 +215,7 @@ de 512 caractères. Paquet vérifié ici : dpkg-buildpackage, lintian sans remar
    FAIT et publié en 0.3.0 (validé par Tof : « vraiment parfait ») : orbe d'écoute permanente (85 px), verte / rouge
    selon le résultat ; la bulle reste au choix.
    FAIT et publié en 0.4.0 (validé par Tof : « nickel », « one shot ») : réponse à voix haute, Piper + voix « siwis ».
-3. Plus tard (idées) : questions (« quelle température dans le salon ? » : Euryclée connaît déjà les valeurs), commandes en anglais et en allemand (modèles Vosk
+   FAIT (à publier sur « on publie ») : questions (température, humidité, portes et fenêtres, état d'une lampe,
+   lumières allumées).
+3. Plus tard (idées) : commandes en anglais et en allemand (modèles Vosk
    small-en / small-de + règles), autres cibles (Ithaca, Nausicaa par MPRIS).

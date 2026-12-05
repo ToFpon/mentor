@@ -37,6 +37,12 @@ def examples(cat: commands.Catalog) -> list[str]:
         out.append(tr("Mentor, aspirateur, rentre à la base"))
     if cat.scenes:
         out.append(tr("Mentor, scène « {0} »").format(cat.scenes[0].name))
+    if cat.climates:
+        out.append(tr("Mentor, quelle température dans « {0} » ?").format(cat.climates[0].name))
+    if cat.contacts:
+        out.append(tr("Mentor, est-ce que « {0} » est fermée ?").format(cat.contacts[0].name))
+    if lights:
+        out.append(tr("Mentor, quelles lumières sont allumées ?"))
     return out
 
 

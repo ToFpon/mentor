@@ -22,6 +22,8 @@ recognised on your computer with [Vosk](https://alphacephei.com/vosk/): nothing 
   turns green when the command is done, red when it was not understood; hover it to read the last command. Its
   colours follow your theme. It disappears while the microphone is muted. Prefer words? Choose the **listening
   bubble** instead (Preferences → Listening): a line that waves with the microphone and the command received below.
+- **Questions**: "Mentor, what's the temperature in the bathroom?", "is the front door closed?", "which lights are
+  on?" — answered from Euryclée's sensors, read at that very moment. A question never switches anything.
 - **Spoken replies** (can be switched off): Mentor says what it did ("Bedside lamp on"), or why it didn't work,
   with the natural French voice "siwis" of [Piper](https://github.com/rhasspy/piper), offline. Install it from
   Preferences → Listening (89 MB, checksums verified); espeak-ng's robotic voice until then. Always, or only when
@@ -78,6 +80,9 @@ Internet.
   dernière commande. Ses couleurs suivent votre thème. Elle disparaît tant que le micro est coupé. Vous préférez
   les mots ? Choisissez la **bulle d'écoute** (Préférences → Écoute) : une ligne qui ondule au son du micro et,
   dessous, la commande reçue.
+- **Questions** : « Mentor, quelle température dans la salle de bain ? », « est-ce que la porte d'entrée est
+  fermée ? », « quelles lumières sont allumées ? » — réponse d'après les capteurs d'Euryclée, lus au moment même.
+  Une question ne commande jamais rien.
 - **Réponse à voix haute** (désactivable) : Mentor dit ce qu'il a fait (« Chevet allumé ») ou pourquoi ça n'a pas
   marché, avec la voix française naturelle « siwis » de [Piper](https://github.com/rhasspy/piper), hors ligne. À
   installer depuis Préférences → Écoute (89 Mo, empreintes vérifiées) ; la voix robotique d'espeak-ng en attendant.
