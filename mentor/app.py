@@ -452,6 +452,9 @@ class MentorApp(Adw.Application):
                 return tr("Aucun appareil à commander")
             return (ntr("{n} appareil allumé", "{n} appareils allumés", n) if cmd.on
                     else ntr("{n} appareil éteint", "{n} appareils éteints", n)).format(n=n)
+        if ok:
+            from . import answers
+            return answers.done_text(cmd, msg)          # en français : phrase accordée (« La cuisine est allumée »)
         return msg
 
     def _wait_euryclee(self, cmd, text):

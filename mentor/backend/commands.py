@@ -178,6 +178,7 @@ class Target:
     index: int = -1                 # touche d'un interrupteur multiple ; pièce : son numéro
     dimmable: bool = False
     vacuum: str = ""                # pièce : son aspirateur
+    impulse: bool = False           # derrière un télérupteur (Euryclée) : pas d'état, « actionné »
 
 
 @dataclass
@@ -202,10 +203,11 @@ class Catalog:
                 continue                          # sécurité, boutons : rien à commander
             name = dev.get("name") or ""
             c.devices.append(Target("device", dev["id"], name, words_of(name, lexicon), tab=dev["tab"],
-                                    dimmable="brightness" in dev))
+                                    dimmable="brightness" in dev, impulse=bool(dev.get("impulse"))))
+            pulses = set(dev.get("impulse_outlets") or [])
             for i, outlet in enumerate(dev.get("outlets") or []):
                 c.devices.append(Target("outlet", dev["id"], outlet, words_of(outlet, lexicon), tab=dev["tab"],
-                                        index=i))
+                                        index=i, impulse=i in pulses))
         for v in d.get("vacuums") or []:
             c.vacuums.append(Target("vacuum", v["id"], v.get("name") or "", words_of(v.get("name"), lexicon)))
             for r in v.get("rooms") or []:
@@ -227,6 +229,10 @@ def _with_articles(words: list[str]) -> set[str]:
     """« chevet » → le chevet, la chevet, chevet ; « entrée » → l'entrée aussi (le modèle range l'élision en un
     mot). Le modèle sait mal deviner un article qu'on ne lui a pas donné : on les donne tous."""
     name = " ".join(words)
+    from . import french
+    known = french.articles_for(words)
+    if known:                         # genre connu (« la cuisine », « l'entrée ») : le seul bon article, moins de choix
+        return {name} | set(known)
     out = {name, f"le {name}", f"la {name}"}
     if name.endswith(("s", "x")):
         out.add(f"les {name}")
@@ -330,6 +336,7 @@ class Command:
     value: int = 0                  # luminosité, ou numéro de touche
     names: list = field(default_factory=list)      # pièces
     label: str = ""                 # ce qui a été compris, en clair (nom de l'appareil…)
+    impulse: bool = False           # touche derrière un télérupteur : « actionné », pas d'état
 
 
 class NotUnderstood(Exception):
@@ -442,8 +449,8 @@ def parse(text: str, catalog: Catalog) -> Command:
         if on is None:
             raise NotUnderstood("not_dimmable" if number is not None else "missing_verb", t.name)
         if t.kind == "outlet":
-            return Command("outlet", t.id, on=on, value=t.index, label=t.name)
-        return Command("power", t.id, on=on, label=t.name)
+            return Command("outlet", t.id, on=on, value=t.index, label=t.name, impulse=t.impulse)
+        return Command("power", t.id, on=on, label=t.name, impulse=t.impulse)
 
     # --- un onglet entier (« éteins les lumières », « éteins tout » = les lumières seulement)
     tabs = [TABS[w] for w in said if w in TABS]

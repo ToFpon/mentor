@@ -67,6 +67,17 @@ directement. Nom : Mentor, dont Athéna prend les traits pour guider Télémaque
   temperature / humidity / open / impulse dans Describe. Testé : `QuestionTest`, `test_spoken_questions` (espeak :
   questions et commandes sur le même nom, mélangées), `commandes_tapees` d'ui_smoke (aucun appel hors Describe).
   Limite : la toute première phrase d'un écouteur neuf perd parfois un mot (déjà le cas avant, vu en test).
+- GENRE DES NOMS (idée de Tof : « « Cuisine » allumé », c'est moche ; pièce particulière chez lui : pergola) :
+  `backend/french.py` = dictionnaire des pièces et objets de la maison (`WORDS` : genre, pluriel ; h aspiré), genre
+  d'un nom = celui de son PREMIER mot connu (« Lampe salon » → la lampe, « Plafonnier salon » → le) ; inconnu
+  (« SM1 », « Xiaomi X20+ ») → None, tournure neutre (« SM1 : c'est allumé »). Sert : (1) aux phrases, en interface
+  FRANÇAISE seulement (`answers.french_ui`) — réponses aux questions (« Il fait 21,4 degrés dans la salle de bain »,
+  « La porte d'entrée est fermée ») et compte rendu des commandes fait par MENTOR (`answers.done_text` : « La cuisine
+  est allumée », « Le chevet est à 50 % », « L'aspirateur part nettoyer le séjour et la cuisine », « J'ai actionné
+  le télérupteur de la cuisine » d'après `impulse` / `impulse_outlets` du Describe d'Euryclée) ; échec ou autre
+  langue : message d'Euryclée tel quel ; (2) à la grammaire de Vosk : genre connu → le SEUL bon article (« la
+  cuisine », « l'entrée ») au lieu de le / la / les (moins de choix) ; vraie reconnaissance (espeak) inchangée,
+  deux passages. Testé : `test_french`. Ordre des pièces de l'aspirateur = celui de la carte (comme avant).
 - `backend/listener.py` : DEUX écouteurs Vosk qui entendent TOUT, en continu, sur une horloge commune (secondes de
   son reçues, décalée de la création de chacun) : (1) « mentor » seul (grammaire ["mentor", "[unk]"]), (2) les
   commandes (grammaire des appareils, sans « mentor »). Vu chez Tof (`mentor.probe`) : avec UNE grammaire, « mentor »
@@ -217,5 +228,7 @@ de 512 caractères. Paquet vérifié ici : dpkg-buildpackage, lintian sans remar
    FAIT et publié en 0.4.0 (validé par Tof : « nickel », « one shot ») : réponse à voix haute, Piper + voix « siwis ».
    FAIT et publié en 0.5.0 (validé par Tof : « bien comprises, réponses fiables ») : questions (température,
    humidité, portes et fenêtres, état d'une lampe, lumières allumées), avec Euryclée 0.8.1.
+   FAIT (à publier sur « on publie ») : phrases accordées en genre (dictionnaire de la maison), seul bon article
+   dans la grammaire ; avec Euryclée (impulse_outlets dans Describe).
 3. Plus tard (idées) : commandes en anglais et en allemand (modèles Vosk
    small-en / small-de + règles), autres cibles (Ithaca, Nausicaa par MPRIS).

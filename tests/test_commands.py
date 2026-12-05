@@ -174,8 +174,12 @@ class QuestionTest(unittest.TestCase):
         self.assertEqual(e.exception.code, "unknown_question")
 
     def test_answers(self):
+        """Phrases neutres (interface pas en français ; en français : test_french)."""
         from mentor import answers
         from mentor.i18n import tr
+        old = answers.french_ui
+        answers.french_ui = lambda: False
+        self.addCleanup(setattr, answers, "french_ui", old)
         a = lambda text, d=DESCRIBE: answers.answer(p(text), d)
         deg = lambda n, t: tr("{name} : {t} degrés").format(name=n, t=t)
         self.assertEqual(a("quelle température dans la salle de bain"), (True, deg("Salle de bain", "21,4")))

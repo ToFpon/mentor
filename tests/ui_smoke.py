@@ -176,18 +176,21 @@ def commandes_tapees(win):
     check(not app.history[0].ok and app.history[0].message == uiw.tr("Je n'ai pas compris"),
           "commande incomprise : dite telle quelle dans l'historique")
     check(len(list(win.history_box)) >= 3, "historique affiché")
-    # questions (demande de Tof) : réponse d'après un Describe relu, et RIEN de commandé
+    # questions (demande de Tof) : réponse d'après un Describe relu, et RIEN de commandé ; en français, accordée
+    from mentor import answers
+    from mentor.backend import commands as cmds
+    from samples import DESCRIBE
     before = len(FAKE_CALLS())
-    for text, want in (("quelle température dans la salle de bain", "Salle de bain : 21,4 degrés"),
-                       ("est-ce que la porte d'entrée est fermée", uiw.tr("{name} : c'est fermé").format(
-                           name="Porte d'entrée")),
-                       ("est-ce que le chevet est éteint", uiw.tr("{name} : c'est éteint").format(name="Chevet"))):
+    for text in ("quelle température dans la salle de bain", "est-ce que la porte d'entrée est fermée",
+                 "est-ce que le chevet est éteint"):
         win.try_row.set_text(text)
         win._typed()
         yield Wait(4, until=lambda: app.history and app.history[0].heard == text)
         h = app.history[0]
-        check(h.heard == text and h.ok and h.message == (want if "degrés" not in want else uiw.tr(
-            "{name} : {t} degrés").format(name="Salle de bain", t="21,4")), f"question : {h.message}")
+        want = answers.answer(cmds.parse(text, app.catalog), DESCRIBE)[1]
+        check(h.heard == text and h.ok and h.message == want, f"question : {h.message}")
+    if answers.french_ui():
+        check(app.history[0].message == "Le chevet est éteint", "en français : réponse accordée")
     check(len(FAKE_CALLS()) == before, "une question ne commande rien (aucun appel à Euryclée hors Describe)")
     ex = uiw.examples(app.catalog)
     check(any("Plafonnier salon" in e for e in ex) and any("Séjour" in e for e in ex),
