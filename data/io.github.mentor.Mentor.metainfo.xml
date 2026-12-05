@@ -69,6 +69,14 @@
   </requires>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.5.0" date="2026-12-05">
+      <description>
+        <ul>
+          <li>Questions: temperature and humidity of a room, doors and windows open or closed, whether a light is on, which lights are on (needs Euryclée 0.8.1)</li>
+          <li>A question never switches anything; the answer is read from Euryclée at that very moment and spoken</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.4.0" date="2026-12-04">
       <description>
         <ul>

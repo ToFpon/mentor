@@ -215,7 +215,7 @@ de 512 caractères. Paquet vérifié ici : dpkg-buildpackage, lintian sans remar
    FAIT et publié en 0.3.0 (validé par Tof : « vraiment parfait ») : orbe d'écoute permanente (85 px), verte / rouge
    selon le résultat ; la bulle reste au choix.
    FAIT et publié en 0.4.0 (validé par Tof : « nickel », « one shot ») : réponse à voix haute, Piper + voix « siwis ».
-   FAIT (à publier sur « on publie ») : questions (température, humidité, portes et fenêtres, état d'une lampe,
-   lumières allumées).
+   FAIT et publié en 0.5.0 (validé par Tof : « bien comprises, réponses fiables ») : questions (température,
+   humidité, portes et fenêtres, état d'une lampe, lumières allumées), avec Euryclée 0.8.1.
 3. Plus tard (idées) : commandes en anglais et en allemand (modèles Vosk
    small-en / small-de + règles), autres cibles (Ithaca, Nausicaa par MPRIS).

@@ -1,3 +1,13 @@
+mentor (0.5.0~noble1) noble; urgency=medium
+
+  * Questions : température et humidité d'une pièce, portes et fenêtres
+    ouvertes ou fermées, état d'une lampe, lumières allumées (Euryclée
+    0.8.1 ou plus récente).
+  * Une question ne commande jamais rien ; la réponse est lue dans Euryclée
+    au moment même et dite à voix haute.
+
+ -- Tof <nourpon@gmail.com>  Sat, 05 Dec 2026 10:26:14 +0000
+
 mentor (0.4.0~noble1) noble; urgency=medium
 
   * Réponse à voix haute : Mentor dit ce qu'il a fait, ou pourquoi ça n'a
