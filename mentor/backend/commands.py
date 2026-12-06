@@ -288,7 +288,9 @@ def _question_grammar(catalog: Catalog, device_names: set) -> set:
         out |= {"quelle température", "quelle est la température", "quelle température fait-il", "il fait combien",
                 "combien fait-il", "quelle humidité", "quelle est l'humidité", "la température", "l'humidité"}
     if catalog.contacts:
-        out |= {"quelles fenêtres sont ouvertes", "quelles portes sont ouvertes", "les fenêtres", "les portes"}
+        out |= {"quelles fenêtres sont ouvertes", "quelles portes sont ouvertes", "les fenêtres", "les portes",
+                "quel accès est ouvert", "quels accès sont ouverts", "quelle porte est ouverte",
+                "quelle fenêtre est ouverte", "est-ce qu'il y a quelque chose d'ouvert"}
     out |= {"quelles lumières sont allumées", "quelles lampes sont allumées"}
     for t in catalog.climates + catalog.contacts:
         for n in _with_articles(t.words):
@@ -418,7 +420,11 @@ def parse(text: str, catalog: Catalog) -> Command:
         if s & VAC_STOP:
             return Command("vacuum", vac.id, names=["stop"], label=vac.name)
         if rooms:
-            full = [r for r in rooms if all(fold(w) in {fold(x) for x in said} for w in significant(r.words))]
+            # TOUTES les pièces dites en entier, pas seulement celles au nom le plus long : « la cuisine et la
+            # salle de bain » ne gardait que la salle de bain (2 mots contre 1)
+            heard = {fold(base(x)) for x in said}
+            full = [r for r in catalog.rooms if r.vacuum == vac.id
+                    and all(fold(w) in heard for w in significant(r.words) or [base(w) for w in r.words])]
             chosen = full or rooms
             return Command("rooms", vac.id, names=[r.name for r in chosen], label=vac.name)
         return Command("vacuum", vac.id, names=["start"], label=vac.name)
@@ -477,7 +483,8 @@ def _question(said: list, s: set, catalog: Catalog) -> Command:
         if not catalog.climates:
             raise NotUnderstood("no_sensor")
         return Command("question", "temperature", names=pick(catalog.climates))
-    if s & (Q_OPEN | Q_CLOSED) or s & {"porte", "portes", "fenêtre", "fenêtres"}:
+    if s & (Q_OPEN | Q_CLOSED) or s & {"porte", "portes", "fenêtre", "fenêtres", "accès", "ouverture",
+                                          "ouvertures"}:
         if not catalog.contacts:
             raise NotUnderstood("no_sensor")
         return Command("question", "contact", names=pick(catalog.contacts), value=0 if s & Q_CLOSED else 1)

@@ -16,6 +16,7 @@ import sys
 import threading
 import time
 from dataclasses import dataclass
+from typing import Optional
 
 import gi
 
@@ -431,7 +432,8 @@ class MentorApp(Adw.Application):
             if not self.described and self.euryclee is not None and not self.euryclee.present:
                 self._wait_euryclee(None, text)          # appareils pas encore connus : Euryclée d'abord
                 return
-            self._result(text, False, reason_text(e))
+            from . import answers
+            self._result(text, False, reason_text(e), spoken=answers.spoken_failure(e.code, e.detail, reason_text(e)))
             return
         if self.euryclee is None:
             self._result(text, False, tr("Pas de bus de session"))
@@ -442,7 +444,7 @@ class MentorApp(Adw.Application):
         if cmd.action == "question":                     # valeurs relues MAINTENANT : jamais celles d'il y a 5 min
             self.euryclee.describe(lambda data, err: self._answered(text, cmd, data, err))
             return
-        self.euryclee.execute(cmd, lambda ok, msg: self._result(text, ok, self._message(cmd, ok, msg)))
+        self.euryclee.execute(cmd, lambda ok, msg: self._done(text, cmd, ok, msg))
 
     def _message(self, cmd: commands.Command, ok: bool, msg: str) -> str:
         if cmd.action == "tab":
@@ -486,10 +488,16 @@ class MentorApp(Adw.Application):
         ok, msg = answers.answer(cmd, data)
         self._result(heard, ok, msg, question=True)
 
-    def _result(self, heard: str, ok: bool, message: str, question: bool = False):
+    def _done(self, heard: str, cmd, ok: bool, msg: str):
+        from . import answers
+        message = self._message(cmd, ok, msg)
+        self._result(heard, ok, message, spoken=answers.spoken_done(cmd, message) if ok else None)
+
+    def _result(self, heard: str, ok: bool, message: str, question: bool = False, spoken: Optional[str] = None):
+        """`message` : historique, orbe, notification (phrase complète) ; `spoken` : ce que dit la voix (court)."""
         self.history.insert(0, Entry(time.time(), heard, ok, message))
         del self.history[HISTORY:]
-        if not self.say(message, ok, question=question):                    # la voix remplace le son de fin
+        if not self.say(spoken or message, ok, question=question):                    # la voix remplace le son de fin
             self._sound("ok" if ok else "fail")
         if self.bubble is not None:
             self.bubble.result(heard, ok, message)

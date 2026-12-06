@@ -79,6 +79,36 @@ class FrenchAnswersTest(unittest.TestCase):
         self.assertEqual(a("quelles fenêtres sont ouvertes"), "La fenêtre chambre est ouverte")
         self.assertEqual(a("est-ce que le chevet est allumé"), "Le chevet est éteint")
 
+    def test_spoken_short(self):
+        """Demande de Tof, à l'usage : la voix répond court (l'historique garde la phrase complète)."""
+        for text in ("allume la cuisine", "éteins le chevet", "allume le porche", "mets le chevet à cinquante",
+                     "nettoie la cuisine et le séjour"):
+            self.assertIn(answers.spoken_done(self.p(text), "…"), ("OK", "D'accord"), text)
+        cmd = self.p("éteins la cuisine")
+        cmd.impulse = True
+        self.assertIn(answers.spoken_done(cmd, "…"), ("OK", "D'accord"), "télérupteur aussi")
+        self.assertEqual(answers.spoken_done(self.p("scène bonne nuit"), "…"), "Scène Bonne nuit activée")
+        self.assertIn(answers.spoken_failure("unknown", "", "…"), ("Je n'ai pas compris", "Peux-tu répéter ?"))
+        self.assertEqual(answers.spoken_failure("ambiguous", "Lampe 1, Lampe 2", "…"), "Quelle lampe ?")
+        self.assertEqual(answers.spoken_failure("ambiguous", "Plafonnier salon, Plafonnier cuisine", "…"),
+                         "Quel plafonnier ?")
+        self.assertEqual(answers.spoken_failure("ambiguous", "Chevet, SM1", "…"), "Lequel ?")
+        self.assertEqual(answers.spoken_failure("not_dimmable", "Prise", "« Prise » ne règle pas sa luminosité"),
+                         "« Prise » ne règle pas sa luminosité")
+        from mentor.backend import voice
+        self.assertEqual(voice.spoken("Peux-tu répéter ?"), "Peux-tu répéter ?")
+
+    def test_which_doors_are_open(self):
+        """Demande de Tof : « quel accès est ouvert ? » → lesquels."""
+        import copy
+        d = copy.deepcopy(DESCRIBE)
+        for dev in d["devices"]:
+            if dev["id"] == "z2":
+                dev["open"] = True
+        self.assertEqual(answers.answer(self.p("quel accès est ouvert"), d)[1],
+                         "La fenêtre chambre et la porte d'entrée sont ouvertes")
+        self.assertEqual(answers.answer(self.p("quel accès est ouvert"), DESCRIBE)[1], "La fenêtre chambre est ouverte")
+
     def test_other_languages_unchanged(self):
         answers.french_ui = lambda: False
         self.assertEqual(answers.done_text(self.p("allume la cuisine"), "“Kitchen” on"), "“Kitchen” on")

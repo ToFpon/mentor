@@ -67,6 +67,10 @@ class ParseTest(unittest.TestCase):
         cmd = p("mentor aspirateur dans la cuisine")
         self.assertEqual((cmd.action, cmd.target, cmd.names), ("rooms", "v1", ["Cuisine"]))
         self.assertEqual(p("nettoie le séjour et la chambre").names, ["Séjour", "Chambre"])
+        # plusieurs pièces de longueurs différentes : toutes gardées (« salle de bain » faisait oublier les autres)
+        self.assertEqual(p("nettoie la cuisine et la salle de bain").names, ["Cuisine", "Salle de bain"])
+        self.assertEqual(p("aspirateur dans le séjour la chambre et la salle de bain").names,
+                         ["Séjour", "Chambre", "Salle de bain"])
         self.assertEqual(p("nettoie la salle de bain").names, ["Salle de bain"])
         self.assertEqual(p("lance l'aspirateur").names, ["start"])
         self.assertEqual(p("aspirateur pause").names, ["stop"])
@@ -160,6 +164,7 @@ class QuestionTest(unittest.TestCase):
         q = p("quelles fenêtres sont ouvertes")
         self.assertEqual((q.target, q.names), ("contact", []))
         self.assertEqual(p("qu'est-ce qui est ouvert").target, "contact")
+        self.assertEqual((p("quel accès est ouvert").target, p("quel accès est ouvert").names), ("contact", []))
 
     def test_state_never_commands(self):
         q = p("est-ce que le chevet est éteint")

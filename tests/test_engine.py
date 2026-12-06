@@ -233,10 +233,18 @@ class RealRecognitionTest(unittest.TestCase):
                 ("Mentor, quelle est la température de la chambre", ("question", "temperature", ["t2"])),
                 ("Mentor, est-ce que le chevet est éteint", ("question", "state", ["l2"])),
                 ("Mentor, éteins le chevet", ("power", "l2", None)),
-                ("Mentor, quelles lumières sont allumées", ("question", "lights", []))):
+                ("Mentor, quelles lumières sont allumées", ("question", "lights", [])),
+                ("Mentor, quel accès est ouvert", ("question", "contact", []))):
             c = self.command(text)
             got = (c.action, c.target, c.names) if c.action == "question" else (c.action, c.target, None)
             self.assertEqual(got, want, text)
+
+    def test_spoken_several_rooms(self):
+        """Demande de Tof : plusieurs pièces d'un coup, à la voix."""
+        c = self.command("Mentor, nettoie la cuisine et la salle de bain")
+        self.assertEqual((c.action, c.names), ("rooms", ["Cuisine", "Salle de bain"]))
+        c = self.command("Mentor, aspirateur dans le séjour et la chambre")
+        self.assertEqual((c.action, c.names), ("rooms", ["Séjour", "Chambre"]))
 
     def test_wake_then_command(self):
         ev = self.say("Mentor")

@@ -78,6 +78,15 @@ directement. Nom : Mentor, dont Athéna prend les traits pour guider Télémaque
   langue : message d'Euryclée tel quel ; (2) à la grammaire de Vosk : genre connu → le SEUL bon article (« la
   cuisine », « l'entrée ») au lieu de le / la / les (moins de choix) ; vraie reconnaissance (espeak) inchangée,
   deux passages. Testé : `test_french`. Ordre des pièces de l'aspirateur = celui de la carte (comme avant).
+- VOIX COURTE (demande de Tof, à l'usage : les phrases complètes lassaient) : `_result(…, spoken=)` — l'historique,
+  l'orbe et les notifications gardent la phrase complète, la VOIX dit `answers.spoken_done` (« OK » / « D'accord »
+  au hasard pour lumières, interrupteurs, télérupteurs, luminosité, aspirateur ; « Scène X activée ») ou
+  `spoken_failure` (pas compris : « Je n'ai pas compris » / « Peux-tu répéter ? » ; ambigu : « Quelle lampe ? »
+  d'après le premier mot commun et son genre, sinon « Lequel ? » ; autres refus et échecs d'Euryclée : le message).
+  Questions : réponse entière. `voice.spoken` n'ajoute pas de point après « ? » / « ! ». Portes : « quel accès est
+  ouvert ? » (accès, ouverture) → la liste, « La fenêtre chambre et la porte d'entrée sont ouvertes ». Aspirateur :
+  TOUTES les pièces dites en entier (avant, « la cuisine et la salle de bain » ne gardait que la plus longue).
+  Testé : `test_spoken_short`, `test_which_doors_are_open`, `test_vacuum`, `test_spoken_several_rooms` (espeak).
 - `backend/listener.py` : DEUX écouteurs Vosk qui entendent TOUT, en continu, sur une horloge commune (secondes de
   son reçues, décalée de la création de chacun) : (1) « mentor » seul (grammaire ["mentor", "[unk]"]), (2) les
   commandes (grammaire des appareils, sans « mentor »). Vu chez Tof (`mentor.probe`) : avec UNE grammaire, « mentor »
@@ -230,5 +239,6 @@ de 512 caractères. Paquet vérifié ici : dpkg-buildpackage, lintian sans remar
    humidité, portes et fenêtres, état d'une lampe, lumières allumées), avec Euryclée 0.8.1.
    FAIT et publié en 0.6.0 (validé par Tof : « parfait ») : phrases accordées en genre (dictionnaire de la maison),
    seul bon article dans la grammaire ; avec Euryclée 0.8.3 (impulse_outlets dans Describe).
+   FAIT (à publier sur « on publie ») : voix courte (OK / D'accord), « quel accès est ouvert ? », plusieurs pièces.
 3. Plus tard (idées) : commandes en anglais et en allemand (modèles Vosk
    small-en / small-de + règles), autres cibles (Ithaca, Nausicaa par MPRIS).

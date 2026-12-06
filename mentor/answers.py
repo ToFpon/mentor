@@ -8,10 +8,13 @@ neutres traduites d'avant (`tr`)."""
 
 from __future__ import annotations
 
+import random
+
 from . import i18n
 from .backend import french
 from .backend.commands import Command
 from .i18n import tr
+from typing import Optional
 
 
 def french_ui() -> bool:
@@ -96,6 +99,10 @@ def answer(cmd: Command, describe: dict) -> tuple[bool, str]:
             return True, tr("Tout est fermé")
         if fr and len(opened) == 1:
             return True, french.state(opened[0], "ouvert")
+        if fr and all(french.article(n) for n in opened):
+            # « La porte d'entrée et la fenêtre chambre sont ouvertes » (demande de Tof : savoir QUELLE porte)
+            fem = all(french.gender(n)[0] == "f" for n in opened)
+            return True, _cap(_and([french.article(n) for n in opened])) + (" sont ouvertes" if fem else " sont ouverts")
         return True, tr("Ouvert : {names}").format(names=_join(opened))
 
     if kind == "state":
@@ -148,4 +155,46 @@ def done_text(cmd: Command, message: str) -> str:
         return {"start": "L'aspirateur est lancé", "stop": "L'aspirateur est en pause",
                 "dock": "L'aspirateur rentre à la base", "locate": "L'aspirateur se signale"}.get(
             cmd.names[0] if cmd.names else "", message)
+    return message
+
+
+# ------------------------------------------------------------------ ce que dit la VOIX (demande de Tof : court)
+# L'historique, l'orbe et les notifications gardent la phrase complète (« La cuisine est allumée ») ; la voix, elle,
+# répond court, comme un assistant : « OK » / « D'accord » quand c'est fait, « Scène X activée », et quand ça rate
+# « Je n'ai pas compris » / « Peux-tu répéter ? » / « Quelle lampe ? ».
+DONE = ("OK", "D'accord")
+AGAIN = ("Je n'ai pas compris", "Peux-tu répéter ?")
+
+
+def spoken_done(cmd: Command, message: str) -> str:
+    """Commande réussie : OK / D'accord (lumières, interrupteurs, télérupteurs, aspirateur…) ; une scène est nommée."""
+    if not french_ui():
+        return message
+    if cmd.action == "scene":
+        return f"Scène {cmd.label} activée"
+    return random.choice(DONE)
+
+
+def which(names: list[str]) -> Optional[str]:
+    """« Lampe 1, Lampe 2 » → « Quelle lampe ? » ; « Plafonnier salon, Plafonnier cuisine » → « Quel plafonnier ? »."""
+    firsts = {n.split()[0].casefold() for n in names if n.split()}
+    if len(firsts) != 1:
+        return None
+    word = firsts.pop()
+    g = french.gender(word)
+    if g is None:
+        return None
+    if g[1]:
+        return None
+    return ("Quelle " if g[0] == "f" else "Quel ") + word + " ?"
+
+
+def spoken_failure(code: str, detail: str, message: str) -> str:
+    """Pas compris : phrase courte ; « Lequel ? Lampe 1, Lampe 2 » → « Quelle lampe ? » ; autres refus : le message."""
+    if not french_ui():
+        return message
+    if code in ("empty", "unknown", "missing_verb", "unknown_question"):
+        return random.choice(AGAIN)
+    if code == "ambiguous":
+        return which([n.strip() for n in detail.split(",") if n.strip()]) or "Lequel ?"
     return message

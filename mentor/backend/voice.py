@@ -133,7 +133,8 @@ def spoken(text: str) -> str:
     t = re.sub(r"[«»\"“”„✓✗]", " ", text)
     t = re.sub(r"\s*%", " pour cent", t)
     t = t.replace("…", ".").replace("\n", ". ")
-    return re.sub(r"\s+", " ", t).strip(" .,;:") + "."
+    t = re.sub(r"\s+", " ", t).strip(" .,;:")
+    return t if t.endswith(("?", "!")) else t + "."            # « Peux-tu répéter ? » sans point de plus
 
 
 # ------------------------------------------------------------------ voix
