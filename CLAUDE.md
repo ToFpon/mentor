@@ -324,5 +324,6 @@ de 512 caractères. Paquet vérifié ici : dpkg-buildpackage, lintian sans remar
    (sherpa-onnx + Kroko), fausses alertes en conversation, jamais la mauvaise action avec la télé.
    FAIT et publié en 0.9.0 (Tof : « Athéna et Lola se tirent la bourre, ça match plus souvent sur Athéna », même
    avec une télé un peu forte ; les trois mots gardés pour qu'il trouve son confort) : mot d'activation au choix.
+   FAIT et publié en 0.9.1 (validé par Tof) : textes qui citent le mot d'activation suivis partout.
 3. Plus tard (idées) : commandes en anglais et en allemand (modèles Vosk
    small-en / small-de + règles), autres cibles (Ithaca, Nausicaa par MPRIS).

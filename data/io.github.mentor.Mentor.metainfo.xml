@@ -69,6 +69,13 @@
   </requires>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.9.1" date="2026-12-06">
+      <description>
+        <ul>
+          <li>Texts that mention the wake word (typing test, Preferences) now follow the chosen word right away</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.9.0" date="2026-12-06">
       <description>
         <ul>
