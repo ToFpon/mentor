@@ -139,8 +139,8 @@ class MainWindow(Adw.ApplicationWindow):
         head.append(self.heard_label)
         body.append(head)
 
-        try_group = Adw.PreferencesGroup(title=tr("Essayer au clavier"),
-                                         description=wakeword.named(tr("Sans micro : tapez ce que vous diriez après « Mentor »")))
+        try_group = Adw.PreferencesGroup(title=tr("Essayer au clavier"))
+        self.try_group = try_group                       # texte avec le mot d'activation : refait par `sync`
         self.try_row = Adw.EntryRow(title=tr("Commande"), show_apply_button=True)
         self.try_row.connect("apply", lambda r: self._typed())
         self.try_row.connect("entry-activated", lambda r: self._typed())
@@ -180,6 +180,9 @@ class MainWindow(Adw.ApplicationWindow):
 
     def sync(self):
         app = self.app
+        # textes qui citent le mot d'activation : il peut changer pendant que la fenêtre est ouverte (vu chez Tof :
+        # « À l'écoute de « Athéna » » au-dessus de « tapez ce que vous diriez après « Lola » »)
+        self.try_group.set_description(wakeword.named(tr("Sans micro : tapez ce que vous diriez après « Mentor »")))
         self.stack.set_visible_child_name("install" if app.state == "install" else "main")
         muted = settings["muted"]
         self._quiet = True

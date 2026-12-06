@@ -6,7 +6,7 @@ import gi
 
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, Gtk  # noqa: E402
+from gi.repository import Adw, GLib, Gtk  # noqa: E402
 
 from .. import autostart, features  # noqa: E402
 from ..backend import vosk, wakeword  # noqa: E402
@@ -77,6 +77,7 @@ class PreferencesWindow(Adw.PreferencesWindow):
             tr("Le mot à dire avant chaque commande. « Athéna » et « Lola » ont moins de voisins en français que "
                "« Mentor » (« maintenant », « menteur »…) ; « Lola » est aussi un prénom"))
         g.add(self.wake_row)
+        self.wake_row.connect("notify::selected", lambda *_: GLib.idle_add(self._sync_wake_texts))
         self.sensitivity_row = _choice(
             tr("Exigence"), "sensitivity", [tr("Strict"), tr("Normal"), tr("Souple")],
             ["strict", "normal", "loose"],
@@ -84,6 +85,7 @@ class PreferencesWindow(Adw.PreferencesWindow):
                               "entendu même de loin. La ligne « Entendu » de la fenêtre aide à choisir")))
         g.add(self.sensitivity_row)
         follow = Adw.SpinRow.new_with_range(3, 15, 1)
+        self.follow_row = follow
         follow.set_title(wakeword.named(tr("Attente après « Mentor » seul")))
         follow.set_subtitle(tr("En secondes : le temps de dire la commande"))
         follow.set_value(settings["follow_s"])
@@ -109,7 +111,7 @@ class PreferencesWindow(Adw.PreferencesWindow):
     def _sherpa(self) -> Adw.PreferencesGroup:
         """Écoute améliorée (Tof, décembre 2026) : sherpa-onnx + Kroko, installés ici à la demande."""
         from ..backend import sherpa
-        g = Adw.PreferencesGroup(title=tr("Écoute améliorée"),
+        g = self.sherpa_group = Adw.PreferencesGroup(title=tr("Écoute améliorée"),
                                  description=wakeword.named(tr("Mesuré sur une vraie voix et avec une télé : « Mentor » et "
                                                                "vos commandes bien mieux compris, jamais une autre action")))
         self.sherpa_switch = Adw.SwitchRow(title=tr("Utiliser l'écoute améliorée"), active=features.enabled("sherpa"))
@@ -185,6 +187,21 @@ class PreferencesWindow(Adw.PreferencesWindow):
         if not voice.supported():
             self.voice_install.set_sensitive(False)
         return g
+
+    def _sync_wake_texts(self):
+        """Mot d'activation changé (réglage appliqué avant cet appel) : les textes qui le citent suivent."""
+        self.sensitivity_row.set_subtitle(wakeword.named(tr(
+            "Strict : « Mentor » seulement en début de phrase, après un silence ; souple : « Mentor » "
+            "entendu même de loin. La ligne « Entendu » de la fenêtre aide à choisir")))
+        self.follow_row.set_title(wakeword.named(tr("Attente après « Mentor » seul")))
+        self.sherpa_group.set_description(wakeword.named(tr(
+            "Mesuré sur une vraie voix et avec une télé : « Mentor » et vos commandes bien mieux compris, jamais une "
+            "autre action")))
+        for fid, row in getattr(self, "feature_rows", {}).items():
+            f = features.BY_ID[fid]
+            if not features.blocked(fid):
+                row.set_subtitle(wakeword.named(f.description))
+        return False
 
     def _feature(self, fid: str, on: bool):
         """Une fonctionnalité qui a deux interrupteurs (Écoute et Fonctionnalités) : les deux restent d'accord."""

@@ -245,7 +245,9 @@ directement. Nom : Mentor, dont Athéna prend les traits pour guider Télémaque
   `backend/wakeword.py` (`PROFILES` : formes sûres, proches, `never`, `split` pour « mon torse » ; `set_word` change
   aussi `commands.WAKE`, le mot de la grammaire de Vosk — les trois sont dans son vocabulaire). Textes : les
   « Mentor » ENTRE GUILLEMETS (« », “ ”, „ “) et en tête des exemples sont remplacés à l'affichage
-  (`wakeword.named`), jamais le nom de l'application ; msgids inchangés. Changer de mot redémarre l'écoute.
+  (`wakeword.named`), jamais le nom de l'application ; msgids inchangés. Changer de mot redémarre l'écoute. PIÈGE vu
+  chez Tof (0.9.0) : les textes posés UNE fois gardaient l'ancien mot (« tapez ce que vous diriez après « Lola » » sous
+  « À l'écoute de « Athéna » ») → refaits par `MainWindow.sync` / `PreferencesWindow._sync_wake_texts`.
   Banc (vrai écouteur sherpa, Piper, fausse télé, 20 phrases de conversation dont les pièges de chaque mot —
   « Athènes », « la tienne a », « atteint », « allô la », « le lot là », « holà ») :
   Mentor 10 / 3 / 6, Athéna 10 / 9 / 6, Lola 9 / 5 / 0 (sans télé, -12, -6 dB), 0 mauvaise action, 0 réveil en

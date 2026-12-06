@@ -642,6 +642,7 @@ class MentorApp(Adw.Application):
             if self.listener is not None:
                 self.start_engine()                      # grammaires refaites avec le nouveau mot
             self.emit("catalog")                         # exemples de la fenêtre
+            self.emit("history")                         # sa ligne d'aide cite le mot
             self.emit("state")
         if key == "features":
             self._sync_tray()

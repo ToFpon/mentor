@@ -459,6 +459,10 @@ def preferences(win):
     check(settings["wake_word"] == "athena" and cmds_mod.WAKE == "athéna", "mot d'activation « Athéna » choisi")
     ex = uiw.examples(app.catalog) if app.catalog is not None else []
     check(not ex or all(e.startswith("Athéna,") for e in ex), f"exemples avec « Athéna » ({ex[:1]})")
+    # vu chez Tof : « Essayer au clavier » gardait l'ancien mot (« … après « Lola » ») sous « À l'écoute de « Athéna » »
+    check("Athéna" in (win.try_group.get_description() or "") and "Athéna" in p.follow_row.get_title()
+          and "Athéna" in (p.sensitivity_row.get_subtitle() or ""),
+          f"textes de la fenêtre et des Préférences avec « Athéna » ({win.try_group.get_description()})")
     p.wake_row.set_selected(0)
     yield Wait(0.5)
     check(settings["wake_word"] == "mentor" and cmds_mod.WAKE == "mentor", "retour à « Mentor »")
