@@ -256,7 +256,7 @@ directement. Nom : Mentor, dont Athéna prend les traits pour guider Télémaque
   (« Lola est partie… » réveille). Possible : Alexa réagissant à « Athéna » (même musique) — à voir chez Tof.
   Vosk seul : les deux nouveaux mots marchent aussi (5 / 5). Défaut gardé : « Mentor » (habitudes des
   utilisateurs). Testé : `OtherWordsTest`, `test_athena` (sherpa), étape `preferences` d'ui_smoke.
-- ESSAI D'UN MODÈLE DE LANGUAGE LOCAL (idée de Tof, 07/12/2026, après jarvis-assistant-vocal : Ollama + Qwen, 100 % hors
+- ESSAI D'UN MODÈLE DE LANGAGE LOCAL (idée de Tof, 07/12/2026, après jarvis-assistant-vocal : Ollama + Qwen, 100 % hors
   ligne) : `python3 -m mentor.llmtest [--model …] [phrases]` — DIAGNOSTIC seulement, rien n'est commandé : appareils
   d'Euryclée en consigne système (identique d'un appel à l'autre : Ollama garde ce début en mémoire), réponse forcée
   en JSON (`format` = schéma, noms en `enum`), `think: false` (avec réflexion : 2 236 jetons, 2 min pour une ligne),
