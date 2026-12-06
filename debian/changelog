@@ -1,3 +1,13 @@
+mentor (0.7.0~noble1) noble; urgency=medium
+
+  * Réponses courtes à la voix : « OK » ou « D'accord » quand c'est fait,
+    « Scène X activée », « Je n'ai pas compris », « Peux-tu répéter ? » ou
+    « Quelle lampe ? » sinon ; l'historique garde la phrase complète.
+  * « Quel accès est ouvert ? » nomme les portes et fenêtres ouvertes.
+  * Aspirateur : toutes les pièces dites sont nettoyées.
+
+ -- Tof <nourpon@gmail.com>  Sun, 06 Dec 2026 09:13:00 +0000
+
 mentor (0.6.0~noble1) noble; urgency=medium
 
   * Réponses accordées en français : un petit dictionnaire des pièces et

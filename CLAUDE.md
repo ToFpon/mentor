@@ -239,6 +239,7 @@ de 512 caractères. Paquet vérifié ici : dpkg-buildpackage, lintian sans remar
    humidité, portes et fenêtres, état d'une lampe, lumières allumées), avec Euryclée 0.8.1.
    FAIT et publié en 0.6.0 (validé par Tof : « parfait ») : phrases accordées en genre (dictionnaire de la maison),
    seul bon article dans la grammaire ; avec Euryclée 0.8.3 (impulse_outlets dans Describe).
-   FAIT (à publier sur « on publie ») : voix courte (OK / D'accord), « quel accès est ouvert ? », plusieurs pièces.
+   FAIT et publié en 0.7.0 (validé par Tof : « précis et ça me plaît ») : voix courte (OK / D'accord), « quel accès
+   est ouvert ? », plusieurs pièces pour l'aspirateur.
 3. Plus tard (idées) : commandes en anglais et en allemand (modèles Vosk
    small-en / small-de + règles), autres cibles (Ithaca, Nausicaa par MPRIS).
