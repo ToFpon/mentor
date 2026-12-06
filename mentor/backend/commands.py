@@ -544,12 +544,23 @@ ON_STEMS = ("allum", "rallum", "activ", "demarr", "ouvr")
 OFF_STEMS = ("etei", "eteign", "coup", "desactiv", "ferm")
 
 
+def _distance(a: str, b: str) -> int:
+    prev = list(range(len(b) + 1))
+    for i, ca in enumerate(a, 1):
+        cur = [i]
+        for j, cb in enumerate(b, 1):
+            cur.append(min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (ca != cb)))
+        prev = cur
+    return prev[-1]
+
+
 def _stem_match(word: str, name_word: str) -> bool:
+    """Même mot, même début (4 lettres), ou presque le même (vu chez Tof : « cuisine » relu « usine »)."""
     if word == name_word:
         return True
     if len(word) >= 4 and len(name_word) >= 4 and word[:4] == name_word[:4]:
         return True
-    return False
+    return len(word) >= 4 and len(name_word) >= 5 and _distance(word, name_word) <= len(name_word) // 3
 
 
 def confirmed(cmd: Command, heard: list[str], catalog: "Catalog") -> bool:
@@ -558,8 +569,9 @@ def confirmed(cmd: Command, heard: list[str], catalog: "Catalog") -> bool:
     verbe qui ne dit pas le contraire. Les questions ne commandent rien : toujours confirmées. Liste vide : pas de relecture → confirmé."""
     if not heard or cmd.action == "question":
         return True
-    said = [fold(w).lstrip("ld'").strip("'") or fold(w) for w in heard]
-    said = [w.split("'")[-1] for w in said]
+    # « l'entrée » → « entrée » : seulement l'élision (vu chez Tof : un lstrip("ld'") rongeait « dégagement » en
+    # « égagement », plus jamais confirmé, comme tout nom commençant par d ou l)
+    said = [fold(w).split("'")[-1] or fold(w) for w in heard]
     if cmd.action in ("power", "outlet", "tab") and not cmd.impulse:
         # verbe CONTREDIT seulement : « éteins » juste après « Mentor » est souvent relu « est », « et un »
         mine, other = (ON_STEMS, OFF_STEMS) if cmd.on else (OFF_STEMS, ON_STEMS)

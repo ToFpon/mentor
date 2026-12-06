@@ -138,6 +138,9 @@ directement. Nom : Mentor, dont Athéna prend les traits pour guider Télémaque
   avant « command » : un mot du nom de l'appareil / de la pièce / de la scène doit y être, le nombre d'une luminosité
   aussi, et le verbe ne doit pas être CONTREDIT — « éteins » après « Mentor » est souvent relu « est ») → sinon
   « Pas bien entendu … : rien fait », la voix dit « Peux-tu répéter ? ». Commandes tapées : pas de relecture.
+  PIÈGE vu chez Tof (« allume le dégagement » relu tel quel et refusé) : l'élision retirée par `lstrip("ld'")`
+  rongeait tout nom commençant par d / l (« égagement ») → seulement ce qui suit l'apostrophe. Mots presque pareils
+  acceptés (`_stem_match` : 4 premières lettres, ou distance d'édition ≤ un tiers : « cuisine » relu « usine »).
   « aspirateur dans la [incompris] » : rien (avant : TOUT le ménage). « Mentor » sous la télé : « Men|tor » relu en
   deux mots (« présent tort ») accepté (`TOR_PARTS` / `MEN_ENDS`), possessifs retirés de `DETERMINERS` (le « mon » de
   la télé juste avant). Hypothèses suivantes du décodeur libre (`ALTERNATIVES`, `Recognizer.alternatives`) : aucun

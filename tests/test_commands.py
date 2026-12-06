@@ -288,7 +288,12 @@ class NoisyRoomTest(unittest.TestCase):
             c.parse("aspirateur dans la la tv", self.cat)
 
     def test_confirmed_by_free_reading(self):
-        ok = lambda t, heard: c.confirmed(c.parse_first(t, self.cat), heard.split(), self.cat)
+        import copy
+        d = copy.deepcopy(DESCRIBE)
+        d["devices"] += [{"id": "d1", "name": "Dégagement", "tab": "switches", "kind": "switch", "online": True},
+                         {"id": "d2", "name": "Lampe 2", "tab": "lights", "kind": "light", "online": True}]
+        cat = c.Catalog.from_describe(d)
+        ok = lambda t, heard: c.confirmed(c.parse_first(t, cat), heard.split(), cat)
         self.assertTrue(ok("éteins la cuisine", "éteins la cuisine"))
         self.assertTrue(ok("éteins la cuisine", "il est à la cuisine"), "« éteins » relu « est » : pas contredit")
         self.assertFalse(ok("éteins la prise chambre", "et un la cuisine"), "la prise n'a pas été dite")
@@ -299,6 +304,13 @@ class NoisyRoomTest(unittest.TestCase):
         self.assertFalse(ok("scène bonne nuit", "hommes et femmes et vraiment de l'article"))
         self.assertTrue(ok("quelle température dans la chambre", "il fera beau"), "une question ne commande rien")
         self.assertTrue(ok("allume le chevet", ""), "pas de relecture (commande tapée) : rien à vérifier")
+        # vus chez Tof : « dégagement » rongé en « égagement » par le nettoyage des élisions ; « cuisine » → « usine »
+        self.assertTrue(ok("allume le dégagement", "allume le dégagement"))
+        self.assertTrue(ok("allume le dégagement", "le dégagement"))
+        self.assertTrue(ok("éteins la cuisine", "le temps est usine"))
+        self.assertTrue(ok("allume la lampe deux", "allume la lampe deux"))
+        self.assertTrue(ok("allume l'entrée", "allume l'entrée"))
+        self.assertFalse(ok("éteins la prise chambre", "le temps est usine"))
 
 
 if __name__ == "__main__":
