@@ -320,5 +320,7 @@ de 512 caractères. Paquet vérifié ici : dpkg-buildpackage, lintian sans remar
    est ouvert ? », plusieurs pièces pour l'aspirateur.
    FAIT et publié en 0.8.0 (Tof : « ça match beaucoup plus », à suivre au quotidien) : écoute améliorée
    (sherpa-onnx + Kroko), fausses alertes en conversation, jamais la mauvaise action avec la télé.
+   FAIT et publié en 0.9.0 (Tof : « Athéna et Lola se tirent la bourre, ça match plus souvent sur Athéna », même
+   avec une télé un peu forte ; les trois mots gardés pour qu'il trouve son confort) : mot d'activation au choix.
 3. Plus tard (idées) : commandes en anglais et en allemand (modèles Vosk
    small-en / small-de + règles), autres cibles (Ithaca, Nausicaa par MPRIS).
