@@ -239,6 +239,21 @@ directement. Nom : Mentor, dont Athéna prend les traits pour guider Télémaque
   appareil arrête (« … cent tv dans la cuisine ») sauf précision (`_refines` : « lampe » → « lampe deux »).
   Testé : `test_wakeword`, `SherpaRecognitionTest` (toutes les phrases réelles de `RealRecognitionTest` avec sherpa,
   + pause après « Mentor »), étape `preferences` d'ui_smoke. Outil `mentor.compare` gardé (diagnostic).
+- MOT D'ACTIVATION RÉGLABLE (Tof, 07/12/2026 : « Mentor » a trop de voisins, il fallait insister ; il proposait
+  « Lola », « Athéna » retenu — Mentor est Athéna déguisée) : réglage `wake_word` (mentor / athena / lola,
+  Préférences → Écoute → « Mot d'activation » ; la sévérité s'appelle maintenant « Exigence »), profils dans
+  `backend/wakeword.py` (`PROFILES` : formes sûres, proches, `never`, `split` pour « mon torse » ; `set_word` change
+  aussi `commands.WAKE`, le mot de la grammaire de Vosk — les trois sont dans son vocabulaire). Textes : les
+  « Mentor » ENTRE GUILLEMETS (« », “ ”, „ “) et en tête des exemples sont remplacés à l'affichage
+  (`wakeword.named`), jamais le nom de l'application ; msgids inchangés. Changer de mot redémarre l'écoute.
+  Banc (vrai écouteur sherpa, Piper, fausse télé, 20 phrases de conversation dont les pièges de chaque mot —
+  « Athènes », « la tienne a », « atteint », « allô la », « le lot là », « holà ») :
+  Mentor 10 / 3 / 6, Athéna 10 / 9 / 6, Lola 9 / 5 / 0 (sans télé, -12, -6 dB), 0 mauvaise action, 0 réveil en
+  conversation pour les trois. PIÈGE mesuré : sous une télé forte, le « A » d'Athéna se perd (« … journée Téna,
+  allume le porche ») → « téna », « tena »… en formes proches (Athéna -6 dB : 1 → 6). Limite de Lola : un prénom
+  (« Lola est partie… » réveille). Possible : Alexa réagissant à « Athéna » (même musique) — à voir chez Tof.
+  Vosk seul : les deux nouveaux mots marchent aussi (5 / 5). Défaut gardé : « Mentor » (habitudes des
+  utilisateurs). Testé : `OtherWordsTest`, `test_athena` (sherpa), étape `preferences` d'ui_smoke.
 - `ui/window.py` : page d'installation (journal, progression) ; page principale : icône, état, niveau du micro,
   essai au clavier, dernières commandes, exemples tirés des appareils (`examples`), noms inaudibles ; bandeau
   « Euryclée n'est pas lancée ». `ui/preferences.py` : Général (style, langue, démarrage), Écoute (micro, mot

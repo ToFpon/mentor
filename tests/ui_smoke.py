@@ -452,6 +452,16 @@ def preferences(win):
     yield Wait(0.1)
     check(settings["sensitivity"] == "strict" and (app.listener is None or app.listener.threshold == 0.55),
           "sensibilité « Strict » appliquée tout de suite")
+    # mot d'activation « Athéna » (choix de Tof) : appliqué tout de suite, textes et exemples suivent
+    p.wake_row.set_selected(list(__import__("mentor.backend.wakeword", fromlist=["x"]).PROFILES).index("athena"))
+    yield Wait(0.5)
+    from mentor.backend import commands as cmds_mod
+    check(settings["wake_word"] == "athena" and cmds_mod.WAKE == "athéna", "mot d'activation « Athéna » choisi")
+    ex = uiw.examples(app.catalog) if app.catalog is not None else []
+    check(not ex or all(e.startswith("Athéna,") for e in ex), f"exemples avec « Athéna » ({ex[:1]})")
+    p.wake_row.set_selected(0)
+    yield Wait(0.5)
+    check(settings["wake_word"] == "mentor" and cmds_mod.WAKE == "mentor", "retour à « Mentor »")
     # écoute améliorée : pas installée dans cette session jetable → Vosk seul, bouton « Installer » ; ses deux
     # interrupteurs (Écoute, Fonctionnalités) restent d'accord
     check(p.sherpa_install.get_visible() and "Vosk" in (p.sherpa_row.get_subtitle() or ""),

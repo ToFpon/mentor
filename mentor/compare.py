@@ -62,17 +62,18 @@ def load(path: str) -> bytes:
 
 def prompts(cat) -> list[str]:
     """Des phrases faites avec VOS appareils (comme les exemples de la fenêtre), et deux sans « Mentor »."""
-    from .backend import french
+    from .backend import french, wakeword
+    w = wakeword.name()
     name = lambda n: french.article(n) or n.lower()          # « la cuisine », « le chevet »
     out = []
     lights = [d for d in cat.devices if d.tab == "lights" and d.kind == "device"][:3]
     for d in lights:
-        out += [f"Mentor, allume {name(d.name)}", f"Mentor, éteins {name(d.name)}"]
+        out += [f"{w}, allume {name(d.name)}", f"{w}, éteins {name(d.name)}"]
     others = [d for d in cat.devices if d.tab in ("switches", "plugs") and "/" not in d.name][:2]
-    out += [f"Mentor, allume {name(d.name)}" for d in others]
+    out += [f"{w}, allume {name(d.name)}" for d in others]
     if cat.climates:
-        out.append(f"Mentor, quelle température dans {name(cat.climates[0].name)}")
-    out += ["(phrase de conversation, SANS dire « Mentor » : ce que vous voulez)",
+        out.append(f"{w}, quelle température dans {name(cat.climates[0].name)}")
+    out += [f"(phrase de conversation, SANS dire « {w} » : ce que vous voulez)",
             "(une autre phrase de conversation, avec « maintenant » ou « mon tort » dedans)"]
     return out[:12]
 
@@ -122,6 +123,9 @@ def as_mentor(lis, events, pcm: bytes, cat) -> str:
 def main(argv=None) -> int:
     argv = sys.argv[1:] if argv is None else argv
     vosk.numeric_c()
+    from .backend import wakeword
+    from .settings import settings
+    wakeword.set_word(settings["wake_word"])         # le mot choisi dans les Préférences
     if not vosk.installed():
         print("Vosk n'est pas installé (ouvrir Mentor : « Télécharger et installer »).")
         return 1

@@ -20,6 +20,7 @@ import time
 import cairo
 from gi.repository import GLib, Gtk
 
+from ..backend import wakeword
 from ..i18n import tr
 from . import x11
 
@@ -225,7 +226,7 @@ class Orb(Gtk.Window):
         else:
             last = app.history[0] if app.history else None
             detail = f"« {last.heard} » : {last.message}" if last else ""
-            self._set(tr("Dites « Mentor »…"), detail)
+            self._set(wakeword.named(tr("Dites « Mentor »…")), detail)
 
     def listening(self, said: str = ""):
         self._cancel_reset()

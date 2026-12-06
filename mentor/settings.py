@@ -18,6 +18,7 @@ DEFAULTS: dict[str, Any] = {
     "window_height": 760,
     "window_maximized": False,
     "microphone": "",               # source PipeWire / PulseAudio ; "" = celle du système
+    "wake_word": "mentor",          # mot d'activation : mentor, athena, lola (backend/wakeword.py)
     "sensitivity": "normal",        # strict, normal, loose : confiance demandée pour « Mentor »
     "follow_s": 6,                  # secondes d'attente de la commande après « Mentor » seul
     "muted": False,

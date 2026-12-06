@@ -38,7 +38,7 @@ import time
 import traceback
 from typing import Callable, Optional
 
-from . import commands
+from . import commands, wakeword
 from .vosk import RATE, Vosk, VoskError
 
 CHUNK_S = 0.1
@@ -484,8 +484,10 @@ class Listener:
             if not heard and self._hist and (e + t0 - hist_t0 + 0.3) * BYTES_S > len(hist):
                 debug(f"« mentor » ({c:.2f}) pas encore entier dans le son reçu : la phrase suivante le dira")
                 continue
-            idx = [k for k, (fw, *_r) in enumerate(heard) if fw in WAKE_ALIKES]
-            if not idx:
+            prof = wakeword.current()
+            alikes = prof.vosk_alikes | {commands.WAKE}
+            idx = [k for k, (fw, *_r) in enumerate(heard) if fw in alikes]
+            if not idx and prof.id == "mentor":
                 # sous une télé, « Men|tor » relu en deux mots : « présent tort », « mobilisant tort »
                 idx = [k for k in range(1, len(heard)) if heard[k][0] in TOR_PARTS
                        and heard[k - 1][0].endswith(MEN_ENDS) and heard[k][1] - heard[k - 1][2] < 0.1]
@@ -537,7 +539,8 @@ class Listener:
         # sous une télé, la meilleure hypothèse est souvent brouillée (« nos manta ») : « menteur » dans l'une des
         # suivantes compte aussi, pour le MOT seulement (le reste de la vérification lit la meilleure)
         self._alt_alike = next((fe + shift for alt in alts for fw, fs, fe in alt
-                                if fw in WAKE_ALIKES and s - 0.15 < fs + shift < e + 0.1), None)
+                                if fw in (wakeword.current().vosk_alikes | {commands.WAKE})
+                                and s - 0.15 < fs + shift < e + 0.1), None)
         return [(w, fs + shift, fe + shift, fc) for w, fc, fs, fe in found]
 
     def _verify(self, s: float, e: float):

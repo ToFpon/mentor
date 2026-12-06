@@ -25,7 +25,7 @@ gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk  # noqa: E402
 
 from . import APP_ID, APP_NAME, VERSION, features  # noqa: E402
-from .backend import commands, vosk  # noqa: E402
+from .backend import commands, vosk, wakeword  # noqa: E402
 from .i18n import tr  # noqa: E402
 from .settings import settings  # noqa: E402
 
@@ -50,7 +50,7 @@ class Entry:
 
 def reason_text(e: commands.NotUnderstood) -> str:
     return {
-        "empty": tr("Je n'ai entendu que « Mentor »"),
+        "empty": wakeword.named(tr("Je n'ai entendu que « Mentor »")),
         "unknown": tr("Je n'ai pas compris"),
         "ambiguous": tr("Lequel ? {0}").format(e.detail),
         "missing_verb": tr("Allumer ou éteindre « {0} » ?").format(e.detail),
@@ -68,6 +68,7 @@ class MentorApp(Adw.Application):
     def __init__(self):
         super().__init__(application_id=APP_ID, flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE)
         GLib.set_application_name(APP_NAME)
+        wakeword.set_word(settings["wake_word"])      # « Mentor », « Athéna » ou « Lola » (Préférences → Écoute)
         self.add_main_option("background", ord("b"), GLib.OptionFlags.NONE, GLib.OptionArg.NONE,
                              tr("Démarrer sans fenêtre, dans la barre du haut"), None)
         self.window = None
@@ -242,7 +243,10 @@ class MentorApp(Adw.Application):
     def _loaded(self, path: str, words: set):
         from .backend.listener import Listener
         self.lexicon = words
-        self.listener = Listener(path, self._post, threshold=THRESHOLDS.get(settings["sensitivity"], 0.3),
+        self._listener_gen = getattr(self, "_listener_gen", 0) + 1
+        gen = self._listener_gen
+        self.listener = Listener(path, lambda k, d: self._post(k, d, gen),
+                                 threshold=THRESHOLDS.get(settings["sensitivity"], 0.3),
                                  follow_s=float(settings["follow_s"]),
                                  first_word=settings["sensitivity"] == "strict", sherpa=self.sherpa_wanted())
         self.listener.muted = settings["muted"]
@@ -329,8 +333,14 @@ class MentorApp(Adw.Application):
     def _on_level(self, value: float):
         self.level = value                  # fil de GStreamer : lu par la fenêtre (minuteur)
 
-    def _post(self, kind, data):
-        GLib.idle_add(lambda: (self._listener_event(kind, data), False)[1])
+    def _post(self, kind, data, gen=None):
+        def run():
+            # un écouteur remplacé (mot d'activation changé deux fois de suite, écoute redémarrée) : ses derniers
+            # événements arrivent après coup — ignorés (« ready » démarrait le micro sur un écouteur disparu)
+            if gen is None or (self.listener is not None and gen == getattr(self, "_listener_gen", gen)):
+                self._listener_event(kind, data)
+            return False
+        GLib.idle_add(run)
 
     def _listener_event(self, kind, data):
         if kind == "ready":
@@ -360,7 +370,7 @@ class MentorApp(Adw.Application):
                 self._prefix = None
                 self._result(text, False, tr("Commande incomplète : la suite n'est pas venue"))
             elif self._woke_alone:
-                self._result("mentor", False, tr("« Mentor » entendu, mais pas de commande ensuite"))
+                self._result(commands.WAKE, False, wakeword.named(tr("« Mentor » entendu, mais pas de commande ensuite")))
             elif self.bubble is not None:
                 self.bubble.idle()
             self._woke_alone = False
@@ -566,7 +576,7 @@ class MentorApp(Adw.Application):
             return False
         if not voice.available():
             return False
-        if "mentor" in message.lower():                  # jamais son propre nom : il se réveillerait lui-même
+        if wakeword.find(wakeword.words(message)) or "mentor" in message.lower():   # jamais son mot : il se réveillerait
             message = tr("Je n'ai pas entendu la commande")
         if self.speaker is None:
             self.speaker = voice.Speaker(self._speaking)
@@ -627,6 +637,12 @@ class MentorApp(Adw.Application):
             self.speaker.volume = settings["voice_volume"] / 100
         if key == "listen_display":
             self.sync_bubble()
+        if key == "wake_word":
+            wakeword.set_word(settings["wake_word"])
+            if self.listener is not None:
+                self.start_engine()                      # grammaires refaites avec le nouveau mot
+            self.emit("catalog")                         # exemples de la fenêtre
+            self.emit("state")
         if key == "features":
             self._sync_tray()
             self.sync_bubble()
@@ -666,7 +682,7 @@ class MentorApp(Adw.Application):
             return tr("Micro coupé dans le système")
         if self.awake:
             return tr("J'écoute votre commande…")
-        return tr("À l'écoute de « Mentor »")
+        return wakeword.named(tr("À l'écoute de « Mentor »"))
 
     def tray_text(self) -> str:
         return self.status_text()

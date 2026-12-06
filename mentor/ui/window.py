@@ -12,7 +12,7 @@ gi.require_version("Adw", "1")
 from gi.repository import Adw, Gio, GLib, Gtk  # noqa: E402
 
 from .. import APP_ID, APP_NAME  # noqa: E402
-from ..backend import commands, vosk  # noqa: E402
+from ..backend import commands, vosk, wakeword  # noqa: E402
 from ..i18n import ntr, tr  # noqa: E402
 from ..settings import settings  # noqa: E402
 from .common import clear_box, shown  # noqa: E402
@@ -43,7 +43,7 @@ def examples(cat: commands.Catalog) -> list[str]:
         out.append(tr("Mentor, est-ce que « {0} » est fermée ?").format(cat.contacts[0].name))
     if lights:
         out.append(tr("Mentor, quelles lumières sont allumées ?"))
-    return out
+    return [wakeword.named(x) for x in out]                  # « Athéna, allume… » si c'est le mot choisi
 
 
 class MainWindow(Adw.ApplicationWindow):
@@ -140,7 +140,7 @@ class MainWindow(Adw.ApplicationWindow):
         body.append(head)
 
         try_group = Adw.PreferencesGroup(title=tr("Essayer au clavier"),
-                                         description=tr("Sans micro : tapez ce que vous diriez après « Mentor »"))
+                                         description=wakeword.named(tr("Sans micro : tapez ce que vous diriez après « Mentor »")))
         self.try_row = Adw.EntryRow(title=tr("Commande"), show_apply_button=True)
         self.try_row.connect("apply", lambda r: self._typed())
         self.try_row.connect("entry-activated", lambda r: self._typed())
@@ -198,7 +198,7 @@ class MainWindow(Adw.ApplicationWindow):
         elif app.awake:
             hint = tr("Dites par exemple « allume le chevet »")
         elif app.state == "listening":
-            hint = tr("Dites « Mentor », puis votre commande")
+            hint = wakeword.named(tr("Dites « Mentor », puis votre commande"))
         else:
             hint = ""
         self.hint_label.set_label(hint)
@@ -226,9 +226,9 @@ class MainWindow(Adw.ApplicationWindow):
         line = tr("Entendu : « {0} »").format(text)
         threshold = self.app.listener.threshold if self.app.listener is not None else 0
         if conf is None:
-            line += " — " + tr("pas de « Mentor »")
+            line += " — " + wakeword.named(tr("pas de « Mentor »"))
         elif conf < threshold:
-            line += " — " + tr("« Mentor » pas assez sûr ({0} %)").format(round(conf * 100))
+            line += " — " + wakeword.named(tr("« Mentor » pas assez sûr ({0} %)")).format(round(conf * 100))
         self.heard_label.set_label(line)
         self.heard_label.set_visible(True)
 
@@ -274,7 +274,7 @@ class MainWindow(Adw.ApplicationWindow):
             row = Adw.ActionRow()                    # personne ne savait où la chercher
             row.set_use_markup(False)
             row.set_title(tr("Aucune commande pour l'instant"))
-            row.set_subtitle(tr("Ce que vous dites après « Mentor » s'affichera ici, réussi ou non"))
+            row.set_subtitle(wakeword.named(tr("Ce que vous dites après « Mentor » s'affichera ici, réussi ou non")))
             row.add_css_class("dim-label")
             self.history_box.append(row)
 

@@ -14,6 +14,7 @@ import time
 
 from gi.repository import GLib, Gtk
 
+from ..backend import wakeword
 from ..i18n import tr
 from ..settings import settings
 from . import x11
@@ -138,7 +139,7 @@ class Bubble(Gtk.Window):
         elif app.awake:
             self._set(tr("À l'écoute…"), "", "awake")
         else:
-            self._set(tr("Dites « Mentor »…"))
+            self._set(wakeword.named(tr("Dites « Mentor »…")))
 
     def listening(self, said: str = ""):
         self._cancel_reset()

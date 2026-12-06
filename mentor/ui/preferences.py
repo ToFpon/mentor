@@ -9,7 +9,7 @@ gi.require_version("Adw", "1")
 from gi.repository import Adw, Gtk  # noqa: E402
 
 from .. import autostart, features  # noqa: E402
-from ..backend import vosk  # noqa: E402
+from ..backend import vosk, wakeword  # noqa: E402
 from ..i18n import LANGUAGE_NAMES, tr  # noqa: E402
 from ..settings import settings  # noqa: E402
 from .common import combo_row, shown  # noqa: E402
@@ -71,14 +71,20 @@ class PreferencesWindow(Adw.PreferencesWindow):
             labels.append(shown(settings["microphone"]))
         self.mic_row = _choice(tr("Micro"), "microphone", labels, values)
         g.add(self.mic_row)
+        ids = list(wakeword.PROFILES)
+        self.wake_row = _choice(
+            tr("Mot d'activation"), "wake_word", [wakeword.PROFILES[i].name for i in ids], ids,
+            tr("Le mot à dire avant chaque commande. « Athéna » et « Lola » ont moins de voisins en français que "
+               "« Mentor » (« maintenant », « menteur »…) ; « Lola » est aussi un prénom"))
+        g.add(self.wake_row)
         self.sensitivity_row = _choice(
-            tr("Mot d'activation"), "sensitivity", [tr("Strict"), tr("Normal"), tr("Souple")],
+            tr("Exigence"), "sensitivity", [tr("Strict"), tr("Normal"), tr("Souple")],
             ["strict", "normal", "loose"],
-            tr("Strict : « Mentor » seulement en début de phrase, après un silence ; souple : « Mentor » entendu même "
-               "de loin. La ligne « Entendu » de la fenêtre aide à choisir"))
+            wakeword.named(tr("Strict : « Mentor » seulement en début de phrase, après un silence ; souple : « Mentor » "
+                              "entendu même de loin. La ligne « Entendu » de la fenêtre aide à choisir")))
         g.add(self.sensitivity_row)
         follow = Adw.SpinRow.new_with_range(3, 15, 1)
-        follow.set_title(tr("Attente après « Mentor » seul"))
+        follow.set_title(wakeword.named(tr("Attente après « Mentor » seul")))
         follow.set_subtitle(tr("En secondes : le temps de dire la commande"))
         follow.set_value(settings["follow_s"])
         follow.connect("notify::value", lambda r, *_: settings.__setitem__("follow_s", int(r.get_value())))
@@ -104,8 +110,8 @@ class PreferencesWindow(Adw.PreferencesWindow):
         """Écoute améliorée (Tof, décembre 2026) : sherpa-onnx + Kroko, installés ici à la demande."""
         from ..backend import sherpa
         g = Adw.PreferencesGroup(title=tr("Écoute améliorée"),
-                                 description=tr("Mesuré sur une vraie voix et avec une télé : « Mentor » et vos "
-                                                "commandes bien mieux compris, jamais une autre action"))
+                                 description=wakeword.named(tr("Mesuré sur une vraie voix et avec une télé : « Mentor » et "
+                                                               "vos commandes bien mieux compris, jamais une autre action")))
         self.sherpa_switch = Adw.SwitchRow(title=tr("Utiliser l'écoute améliorée"), active=features.enabled("sherpa"))
         self.sherpa_switch.connect("notify::active", lambda r, *_: self._feature("sherpa", r.get_active()))
         g.add(self.sherpa_switch)
@@ -226,7 +232,7 @@ class PreferencesWindow(Adw.PreferencesWindow):
                                                     "suite, sans redémarrer Mentor"))
         self.feature_rows = {}
         for f in features.FEATURES:
-            row = Adw.SwitchRow(title=f.title, subtitle=f.description, active=features.enabled(f.id))
+            row = Adw.SwitchRow(title=f.title, subtitle=wakeword.named(f.description), active=features.enabled(f.id))
             row.add_prefix(Gtk.Image(icon_name=f.icon))
             if features.blocked(f.id):
                 row.set_active(False)

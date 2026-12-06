@@ -394,6 +394,22 @@ class SherpaRecognitionTest(RealRecognitionTest):
         c = self.command("quelle température dans la chambre")
         self.assertEqual(c.action, "question")
 
+    def test_athena(self):
+        """Mot d'activation « Athéna » (choix de Tof) : même écouteur, grammaire refaite avec lui."""
+        from mentor.backend import wakeword
+        wakeword.set_word("athena")
+        try:
+            self.lis.set_grammar(commands.grammar(self.cat))
+            time.sleep(0.5)
+            c = self.command("Athéna, éteins le chevet")
+            self.assertEqual((c.action, c.target, c.on), ("power", "l2", False))
+            self.assertEqual([k for k, _d in self.say("Mentor, allume le chevet") if k == "command"], [],
+                             "l'ancien mot ne réveille plus")
+        finally:
+            wakeword.set_word("mentor")
+            self.lis.set_grammar(commands.grammar(self.cat))
+            time.sleep(0.5)
+
     @unittest.skip("seconde lecture : écouteur Vosk seulement")
     def test_second_reading(self):
         pass

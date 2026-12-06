@@ -32,6 +32,8 @@ recognised on your computer with [Vosk](https://alphacephei.com/vosk/): nothing 
   [Kroko](https://huggingface.co/Banafo/Kroko-ASR) model spots "Mentor" and double-checks every command; much better
   with a deep, husky or breathy voice and with the TV on, never another action. Install it from Preferences →
   Listening (87 MB, checksums verified); Vosk alone until then.
+- **Wake word of your choice**: "Mentor", "Athéna" (fewer look-alikes in French, the best in our measurements) or
+  "Lola" (Preferences → Listening).
 - Recent commands with what was heard and what was done, examples made from your devices, a field to type a command,
   wake-word strictness, microphone choice, sounds and notifications.
 
@@ -97,6 +99,8 @@ Internet.
   [Kroko](https://huggingface.co/Banafo/Kroko-ASR) repère « Mentor » et contrôle chaque commande ; bien meilleure avec
   une voix grave, cassée ou soufflée et avec la télé, jamais une autre action. À installer depuis Préférences →
   Écoute (87 Mo, empreintes vérifiées) ; Vosk seul en attendant.
+- **Mot d'activation au choix** : « Mentor », « Athéna » (moins de voisins en français, le meilleur de nos mesures)
+  ou « Lola » (Préférences → Écoute).
 - Dernières commandes avec ce qui a été entendu et fait, exemples faits avec vos appareils, champ pour taper une
   commande, sévérité du mot d'activation, choix du micro, sons et notifications.
 

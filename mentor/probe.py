@@ -114,6 +114,9 @@ def main(argv=None) -> int:
     if not vosk.installed():
         print("Vosk n'est pas installé (ouvrir Mentor : « Télécharger et installer »).")
         return 1
+    from .backend import wakeword
+    from .settings import settings
+    wakeword.set_word(settings["wake_word"])
     pcm = read_pcm(path)
     print(f"Fichier : {path} — {len(pcm) / 32000:.1f} s")
     lexicon = vosk.model_words(vosk.model_path())
@@ -131,7 +134,7 @@ def main(argv=None) -> int:
     print(f"{'0. comme Mentor :':<28} {as_mentor(phrases, pcm, cat)}")
     model = vosk.Vosk().model(vosk.model_path())
     run(model, phrases, pcm, "1. vos appareils :")
-    run(model, ["mentor", "allume", "éteins", "le", "la", "les", "lumières", "toutes"], pcm, "2. grammaire minimale :")
+    run(model, [commands.WAKE, "allume", "éteins", "le", "la", "les", "lumières", "toutes"], pcm, "2. grammaire minimale :")
     run(model, None, pcm, "3. sans grammaire :")
     model.free()
     return 0
