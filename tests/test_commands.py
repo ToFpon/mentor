@@ -311,6 +311,8 @@ class NoisyRoomTest(unittest.TestCase):
         self.assertTrue(ok("allume la lampe deux", "allume la lampe deux"))
         self.assertTrue(ok("allume l'entrée", "allume l'entrée"))
         self.assertFalse(ok("éteins la prise chambre", "le temps est usine"))
+        self.assertTrue(ok("mets le salon à cinquante pour cent", "mais le salon a cinq ans pour cent"))
+        self.assertFalse(ok("allume la salle de bain", "alle aux page"), "« alle » n'est pas « salle »")
 
 
 if __name__ == "__main__":

@@ -560,7 +560,14 @@ def _stem_match(word: str, name_word: str) -> bool:
         return True
     if len(word) >= 4 and len(name_word) >= 4 and word[:4] == name_word[:4]:
         return True
-    return len(word) >= 4 and len(name_word) >= 5 and _distance(word, name_word) <= len(name_word) // 3
+    # mots d'au moins 6 lettres seulement : « alle » ne doit pas passer pour « salle » (vu au banc, télé forte)
+    return len(word) >= 4 and len(name_word) >= 6 and _distance(word, name_word) <= len(name_word) // 3
+
+
+def _number_sounds(value: int, said: list[str]) -> bool:
+    """« cinquante » relu « cinq ans », « soixante » relu « soixante-dix »… : le début du mot du nombre est là."""
+    names = [w for w, v in UNITS.items() if v == value]
+    return any(len(n) >= 4 and any(w[:4] == fold(n)[:4] for w in said) for n in names)
 
 
 def confirmed(cmd: Command, heard: list[str], catalog: "Catalog") -> bool:
@@ -588,7 +595,8 @@ def confirmed(cmd: Command, heard: list[str], catalog: "Catalog") -> bool:
         names = ["lumières lumiere tout prises interrupteurs"]
     elif cmd.action == "vacuum":
         names = ["aspirateur " + cmd.label]
-    if cmd.action == "brightness" and parse_number(said) != cmd.value and parse_number(heard) != cmd.value:
+    if cmd.action == "brightness" and parse_number(said) != cmd.value and parse_number(heard) != cmd.value \
+            and not _number_sounds(cmd.value, said):
         return False                                     # « à cinquante » : le nombre doit être entendu aussi
     words = [fold(w) for n in names for w in re.split(r"[\s/'\-]+", n or "") if len(fold(w)) >= 3]
     if not words:
