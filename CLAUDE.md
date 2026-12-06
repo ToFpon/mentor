@@ -212,6 +212,15 @@ directement. Nom : Mentor, dont Athéna prend les traits pour guider Télémaque
   (MENTOR_DEBUG) à Vosk avec la grammaire des appareils d'Euryclée, une grammaire minimale et sans grammaire ;
   grammaire écrite dans ~/.cache/mentor/grammaire.txt. Ligne « 0. comme Mentor » : la phrase rejouée aux deux
   écouteurs, comme en vrai. C'est lui qui a montré le « l'inter » chez Tof. Phrases vides / espaces en trop retirées de la grammaire.
+- ESSAI sherpa-onnx (Tof : « Vosk a ses limites », 06/12/2026) : `python3 -m mentor.compare` (outil de diagnostic,
+  rien dans Mentor ne change) — sherpa-onnx 2.0.3 (paquets PyPI décompressés sans pip) + streaming-zipformer-fr
+  int8 dans ~/.cache/mentor/essai-sherpa, empreintes figées ; ~10 phrases enregistrées avec le micro de Mentor (tirées
+  des appareils d'Euryclée, `prompts`) dans ~/.cache/mentor/essai, puis « Mentor actuel » (Listener rejoué +
+  parse_first + confirmed) contre « Hybride » (sherpa transcrit et repère « Mentor », grammaire Vosk pour la
+  commande, contrôle sur la transcription de sherpa) ; `--rejouer`. Banc d'ici (voix Piper, fausse télé) :
+  sans bruit Vosk 10/10, sherpa seul 6/10 (« éteins » → « est à », « mets » → « mais », hotwords sans effet),
+  hybride 10/10 ; -12 dB 6 / 5 / 5 ; -6 dB 0 / 3 / 3 ; 0 dB 0 / 1 / 1 ; 0 mauvaise action partout sauf sherpa seul.
+  Décision attendue des enregistrements de Tof (sa voix, sa télé).
 - `ui/window.py` : page d'installation (journal, progression) ; page principale : icône, état, niveau du micro,
   essai au clavier, dernières commandes, exemples tirés des appareils (`examples`), noms inaudibles ; bandeau
   « Euryclée n'est pas lancée ». `ui/preferences.py` : Général (style, langue, démarrage), Écoute (micro, mot
