@@ -19,6 +19,7 @@ import zipfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
 sys.path.insert(0, HERE)
+import voices  # noqa: E402  (avant le changement de XDG_DATA_HOME : la voix est dans le vrai dossier)
 TMP = tempfile.mkdtemp(prefix="mentor-test-")
 REAL_DATA = os.path.join(os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share"), "mentor")
 os.environ["XDG_DATA_HOME"] = os.path.join(TMP, "data")
@@ -144,15 +145,14 @@ class EurycleeClientTest(unittest.TestCase):
 def _real_paths():
     lib = os.environ.get("MENTOR_VOSK_LIB") or os.path.join(REAL_DATA, "vosk", "libvosk.so")
     model = os.environ.get("MENTOR_VOSK_MODEL") or os.path.join(REAL_DATA, "models", vosk.MODELS["fr"][0])
-    ok = os.path.isfile(lib) and os.path.isdir(model) and shutil.which("espeak-ng")
+    ok = os.path.isfile(lib) and os.path.isdir(model) and voices.available()
     return (lib, model) if ok else (None, None)
 
 
 def speech(text: str) -> bytes:
-    """Phrase dite par espeak-ng, en PCM 16 kHz mono, suivie d'une seconde de silence (fin de l'énoncé)."""
-    import subprocess
+    """Phrase dite par Piper (voix « siwis »), en PCM 16 kHz mono, suivie de silence (fin de l'énoncé)."""
     wav = os.path.join(TMP, "say.wav")
-    subprocess.run(["espeak-ng", "-v", "fr", "-s", "150", "-w", wav, text], check=True)
+    voices.say_wav(text, wav)
     Gst.init(None)
     p = Gst.parse_launch(f'filesrc location="{wav}" ! decodebin ! audioconvert ! audioresample ! '
                          "audio/x-raw,format=S16LE,channels=1,rate=16000 ! appsink name=s sync=false")
@@ -169,7 +169,7 @@ def speech(text: str) -> bytes:
     return bytes(16000) + out + bytes(80000)       # 2,5 s : Vosk attend 1 à 1,5 s de silence pour conclure
 
 
-@unittest.skipUnless(_real_paths()[0], "Vosk, le modèle français ou espeak-ng absents")
+@unittest.skipUnless(_real_paths()[0], "Vosk, le modèle français ou la voix Piper absents")
 class RealRecognitionTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -177,7 +177,7 @@ class RealRecognitionTest(unittest.TestCase):
         cls.lexicon = vosk.model_words(model)
         cls.cat = commands.Catalog.from_describe(DESCRIBE, cls.lexicon)
         cls.events = []
-        cls.lis = Listener(model, lambda k, d: cls.events.append((k, d)), lib_path=lib)
+        cls.lis = Listener(model, lambda k, d: cls.events.append((k, d)), lib_path=lib, first_word=False)
         cls.lis.set_grammar(commands.grammar(cls.cat))
         cls.lis.start()
         end = time.monotonic() + 30
@@ -246,6 +246,31 @@ class RealRecognitionTest(unittest.TestCase):
         c = self.command("Mentor, aspirateur dans le séjour et la chambre")
         self.assertEqual((c.action, c.names), ("rooms", ["Séjour", "Chambre"]))
 
+    def test_conversation_does_not_trigger(self):
+        """Vu chez Tof : une lumière allumée en pleine conversation. Avant, CHACUNE de ces phrases déclenchait une
+        commande (« maintenant », « mon tort », « monte »… pris pour « mentor », confiance 1,00)."""
+        for text in ("Maintenant on va allumer la télé", "Mon tort, c'est de l'avoir cru", "Monte dans la chambre",
+                     "Le moteur de la voiture est en panne", "Mais enfin, tu sais bien", "Je pense que tu as tort",
+                     "Il ment tout le temps", "C'est un menteur", "C'est le mentor de mon fils",
+                     "Allume la cuisine, s'il te plaît", "Ma tante arrive demain matin",
+                     "Maintenant tu éteins la lumière et tu dors"):
+            ev = [k for k, _d in self.say(text) if k in ("command", "wake")]
+            self.assertEqual(ev, [], f"{text!r} → {self.events}")
+
+    def test_wake_after_someone_speaks(self):
+        """« Mentor » juste après une phrase (pas de silence avant) : toujours entendu, avec toute la commande."""
+        c = self.command("Bon, on regarde le film. Mentor, éteins le chevet")
+        self.assertEqual((c.action, c.target, c.on), ("power", "l2", False))
+
+    def test_strict_needs_start_of_phrase(self):
+        self.lis.first_word = True
+        try:
+            self.assertEqual([k for k, _d in self.say("Mon oncle est mentor dans une école") if k == "command"], [])
+            c = self.command("Mentor, allume le chevet")
+            self.assertEqual((c.action, c.on), ("power", True))
+        finally:
+            self.lis.first_word = False
+
     def test_wake_then_command(self):
         ev = self.say("Mentor")
         self.assertIn(("wake", None), ev)
@@ -284,6 +309,7 @@ class RealRecognitionTest(unittest.TestCase):
         lis = self.lis
         self.events.clear()
         lis._utt = bytearray(speech("Mentor, allume le chevet"))
+        lis._hist = bytearray(lis._utt)                  # le son relu par la vérification du mot
         lis._utt_peak = 0.41
         lis._wake_result("", [])                         # ce que l'écoute en direct rendait chez Tof
         cmds = [d for k, d in self.events if k == "command"]
@@ -292,6 +318,7 @@ class RealRecognitionTest(unittest.TestCase):
         self.assertEqual((c.action, c.target, c.on), ("power", "l2", True))
         self.events.clear()
         lis._utt = bytearray(speech("Bonjour tout le monde, il fait beau"))
+        lis._hist = bytearray(lis._utt)
         lis._utt_peak = 0.4
         lis._wake_result("", [])                         # sans « mentor » : rien, même relue
         self.assertFalse([e for e in self.events if e[0] in ("command", "wake")], self.events)

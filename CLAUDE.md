@@ -89,7 +89,7 @@ directement. Nom : Mentor, dont Athéna prend les traits pour guider Télémaque
   Testé : `test_spoken_short`, `test_which_doors_are_open`, `test_vacuum`, `test_spoken_several_rooms` (espeak).
 - `backend/listener.py` : DEUX écouteurs Vosk qui entendent TOUT, en continu, sur une horloge commune (secondes de
   son reçues, décalée de la création de chacun) : (1) « mentor » seul (grammaire ["mentor", "[unk]"]), (2) les
-  commandes (grammaire des appareils, sans « mentor »). Vu chez Tof (`mentor.probe`) : avec UNE grammaire, « mentor »
+  commandes (grammaire des appareils, « mentor » compris : sinon il avalait le verbe qui suit). Vu chez Tof (`mentor.probe`) : avec UNE grammaire, « mentor »
   était pris pour « l'inter » (un mot de ses appareils), rien ne se passait ; seul, il est reconnu (0,63). Essai
   intermédiaire écarté : rejouer le son qui suit « mentor » à un écouteur remis à zéro (« allume le chambre » pour
   « chevet » : pas adapté à la voix). Phrase de (1) avec « mentor » (confiance ≥ seuil : strict 0,55 / normal 0,3 /
@@ -112,6 +112,21 @@ directement. Nom : Mentor, dont Athéna prend les traits pour guider Télémaque
   amplifiait le souffle ×20 entre deux phrases, et chez Tof (crête 0,15) Vosk ne reconnaissait plus rien — reproduit
   avec espeak + souffle ; réactivé, il n'amplifie qu'une voix (crête ≥ 0,02). Une exception dans le
   fil devient un « error ». `flush` (tests) attend la fin du traitement.
+- FAUSSES ALERTES (vu chez Tof : une lumière allumée en pleine conversation, « assez drôle ») : la grammaire
+  ["mentor", "[unk]"] range tout son en « m…t… » dans « mentor », confiance 1,00 comprise — MESURÉ : 10 phrases de
+  conversation sur 10 déclenchaient une commande (« maintenant », « mon tort », « monte », « moteur », « mais enfin »,
+  et même « allume la cuisine s'il te plaît » sans « Mentor »). La confiance de Vosk n'y peut rien. Vérification
+  `Listener._confirmed` : le son du mot (historique `_hist`, indépendant des coupures de phrases — une pause
+  juste avant « Mentor » coupait le mot en deux) relu par un décodeur LIBRE (`_free`, tout le vocabulaire, gardé
+  prêt : 0,1 s) doit donner un mot de `WAKE_ALIKES` (la voix de Tof y donne « menteur ») ; précédé d'un déterminant
+  (« un menteur », « le mentor de mon fils ») : refusé ; Strict seulement : aucun mot relu dans les 0,35 s d'avant
+  (`first_word`). Fin de « mentor » prise sur le décodeur libre (l'écouteur 1 l'étirait sur « allume » : « le
+  chevet » seul) et « mentor » remis dans la grammaire des commandes (sans lui, l'écouteur 2 avalait le verbe).
+  Banc (voix Piper, 25 phrases de conversation × 4, 11 commandes × 4) : 3 alertes / 100 (« mon oncle est mentor dans
+  une école » : le vrai mot ; 0 en Strict), 0 commande ratée, la phrase enregistrée de Tof comprise. Tests de vraie
+  reconnaissance passés d'espeak (voix robotique : « Mentor » relu « hum ») à Piper siwis, bruit de synthèse à 0
+  (`tests/voices.py`, sinon chaque synthèse diffère) : `test_conversation_does_not_trigger`,
+  `test_wake_after_someone_speaks`, `test_strict_needs_start_of_phrase`.
 - `backend/audio.py` : GStreamer `pulsesrc client-name=Mentor ! … S16LE mono 16 kHz ! appsink`, morceaux de 0,1 s,
   niveau ; `MENTOR_AUDIO_FILE` = un fichier à la place du micro (tests, captures ; silence ajouté à la fin).
   `sources()` : micros (GstDeviceMonitor).
@@ -204,7 +219,7 @@ python3 -m pyflakes mentor tests tools
 ```
 
 Vraie reconnaissance : Vosk et le modèle dans ~/.local/share/mentor (ou MENTOR_VOSK_LIB / MENTOR_VOSK_MODEL) +
-espeak-ng (apt) ; phrases dites par espeak-ng (voix robotique) : `RealRecognitionTest`, étape `vraie_voix`
+la voix Piper siwis (installée par Mentor, mêmes dossiers) ; phrases dites par Piper (`tests/voices.py`) : `RealRecognitionTest`, étape `vraie_voix`
 d'ui_smoke (fichier lu comme un micro → Vosk → commande → faux Euryclée). Avec cette voix, « allume la cuisine »
 bascule selon la phrase d'avant (adaptation de Vosk) : le test dit « éteins la cuisine ». Seul l'essai chez Tof, avec
 une vraie voix et un vrai micro, tranche. `tests/fake_euryclee.py` : faux Euryclée (aussi seul, pour les captures).

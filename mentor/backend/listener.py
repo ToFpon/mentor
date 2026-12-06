@@ -12,6 +12,18 @@ mot (temps donnés par Vosk) est rejoué à l'écouteur 2 (plus vite que le temp
 - « Mentor » seul → « wake » : l'écouteur 2 écoute en direct pendant `follow_s` secondes (« Mentor… » — son —
   « allume… »), sa première phrase non vide → « command ».
 Sans « mentor », rien (la télé, une conversation). Chaque phrase → « heard » (texte, confiance de « mentor »).
+
+FAUSSES ALERTES (vu chez Tof : une lumière allumée en pleine conversation) : avec deux choix seulement (« mentor »
+ou « [unk] »), Vosk range tout son en « m…t… » dans « mentor », confiance 1,00 comprise (« maintenant », « mon tort »,
+« monte », « moteur », mesuré). Deux vérifications (`_confirmed`) :
+- le son du mot, relu par un décodeur LIBRE (tout le vocabulaire du modèle, gardé prêt : 0,1 s), doit donner
+  « mentor » ou un mot qui s'y confond (`WAKE_ALIKES` : la voix de Tof y donne « menteur ») — une conversation
+  donne « maintenant », « mon », « monte »… Mesuré sur 18 phrases de conversation (voix Piper) : plus aucune
+  fausse alerte, « Mentor, … » toujours reconnu, et la phrase enregistrée de Tof aussi ;
+- précédé d'un déterminant (« c'est UN menteur », « LE mentor de mon fils ») : un nom, pas un appel ;
+- en « Strict » seulement : « mentor » doit OUVRIR la phrase (aucun mot relu dans les 0,35 s d'avant ; d'après la
+  relecture libre, pas d'après les phrases de Vosk, qui coupent aussi aux pauses). Pas ailleurs : la télé juste
+  avant l'empêcherait.
 Événements envoyés par `on_event(kind, data)` DEPUIS CE FIL : l'application les repasse dans la boucle GLib.
 """
 
@@ -41,6 +53,13 @@ SECOND_PEAK = 0.03                       # phrase où l'on a parlé : relue par 
 NO_GAIN = not os.environ.get("MENTOR_GAIN")
 TARGET_PEAK = 0.4
 BYTES_S = RATE * 2
+# Ce que le décodeur libre peut écrire pour « Mentor » (le petit modèle préfère souvent « menteur »)
+WAKE_ALIKES = {"mentor", "mentors", "menteur", "menteurs", "mentore", "m'entends", "m'entend", "mentorat"}
+PAUSE_BEFORE_S = 0.35
+# « c'est UN menteur », « LE mentor de mon fils » : précédé d'un déterminant, c'est un nom, pas un appel
+DETERMINERS = {"un", "une", "le", "la", "l'", "ce", "cet", "mon", "ton", "son", "notre", "votre", "leur", "du", "au",
+               "des", "les", "ces", "mes", "tes", "ses", "nos", "vos", "leurs", "aux", "quel", "quelle", "sale",
+               "vieux", "gros", "petit", "grand", "beau", "vrai", "sacré", "ce", "aucun"}
 KEEP_S = 15                              # son gardé de la phrase en cours
 
 
@@ -70,10 +89,12 @@ def _words_text(words) -> str:
 
 class Listener:
     def __init__(self, model_path: str, on_event: Callable[[str, object], None], lib_path: Optional[str] = None,
-                 threshold: float = 0.3, follow_s: float = 6.0):
+                 threshold: float = 0.3, follow_s: float = 6.0, first_word: bool = False):
         self.model_path, self.lib_path = model_path, lib_path
         self.on_event = on_event
         self.threshold = threshold
+        self.first_word = first_word            # « mentor » doit ouvrir la phrase (Strict seulement : un bruit
+        #                                         ou la télé juste avant l'empêcheraient sinon)
         self.follow_s = follow_s
         self.muted = False
         self.paused = False                     # Mentor parle (backend/voice.py) : il ne doit pas s'entendre
@@ -88,6 +109,9 @@ class Listener:
         self.gain = 1.0
         self._utt_peak = 0.0
         self._utt = bytearray()                 # diagnostic : son de la phrase en cours
+        # le son des KEEP_S dernières secondes, SANS tenir compte des fins de phrase (vu en test : une pause juste
+        # avant « Mentor » coupait la phrase au milieu du mot ; relire la seule phrase donnait « ment » puis « …tor »)
+        self._hist = bytearray()
         self._t = 0.0                           # secondes de son reçues (horloge commune)
         self._wake_t0 = 0.0                     # horloge à la création de chaque écouteur
         self._cmd_t0 = 0.0
@@ -101,6 +125,7 @@ class Listener:
         self._awake_from = 0.0
         self._cmd = None
         self._wake = None
+        self._free = None                       # décodeur libre (vérification de « mentor »)
         self._model = None
         self.dropped = 0
         self._grammar: Optional[list] = None
@@ -126,7 +151,7 @@ class Listener:
     def set_grammar(self, phrases):
         """Grammaire des commandes (appareils changés, `commands.grammar`) : appliquée par le fil à son prochain
         morceau. « mentor » n'y est pas : c'est l'affaire de l'écouteur 1."""
-        self._words = sorted(set(phrases) - {commands.WAKE})
+        self._words = sorted(set(phrases) | {commands.WAKE})
 
     @property
     def awake(self) -> bool:
@@ -146,6 +171,10 @@ class Listener:
             model = Vosk(self.lib_path).model(self.model_path)
             self._model = model
             self._wake = model.recognizer([commands.WAKE])
+            self._free = model.recognizer(None)
+            self._free.accept(bytes(BYTES_S))            # premier décodage lent (0,4 s) : fait d'avance
+            self._free.final()
+            self._free.reset()
         except VoskError as e:
             self.on_event("error", str(e))
             return
@@ -188,6 +217,7 @@ class Listener:
             if self._cmd is not None:
                 self._cmd.free()
             self._wake.free()
+            self._free.free()
         finally:
             model.free()
 
@@ -199,6 +229,8 @@ class Listener:
         self._t += len(pcm) / BYTES_S
         self._utt += pcm                                 # la phrase en cours (seconde lecture, diagnostic)
         del self._utt[:-KEEP_S * BYTES_S]
+        self._hist += pcm
+        del self._hist[:-KEEP_S * BYTES_S]
         if self._wake.accept(pcm):
             self._wake_result(*self._wake.result())
         if self._cmd.accept(pcm):
@@ -220,11 +252,14 @@ class Listener:
                 save_wav(debug_wav(), utt)
         self._utt = bytearray()
         self._utt_peak = 0.0
-        good = [e for c, e in hits if c >= self.threshold]
+        utt_t0 = self._t - len(utt) / BYTES_S
+        good = [e for c, e in self._confirmed(words, self._wake_t0) if c >= self.threshold]
+        if hits and not good:
+            debug("« mentor » écarté (pas en début de phrase, ou pas confirmé par la relecture libre)")
         if not good:
             if hits:
                 self.on_event("heard", (text, conf))     # « mentor » pas assez sûr : montré, ignoré
-            if not self.awake and not hits and peak >= SECOND_PEAK and self._second_reading(utt):
+            if not self.awake and not hits and peak >= SECOND_PEAK and self._second_reading(utt, utt_t0):
                 return
             return
         self.on_event("mentor", conf)                    # bulle : « Mentor » entendu, la commande suit
@@ -270,7 +305,7 @@ class Listener:
             self._awake_until = time.monotonic() + self.follow_s
             self.on_event("wake", None)
 
-    def _second_reading(self, utt: bytes) -> bool:
+    def _second_reading(self, utt: bytes, utt_t0: float) -> bool:
         """SECONDE LECTURE de la phrase finie, par des écouteurs neufs, comme `mentor.probe` (vu chez Tof : en direct,
         « mot d'activation : — » sur sa voix ; le même son relu par l'outil : « mentor allume le buffet »). Seulement
         pour une phrase où l'on a parlé (crête ≥ SECOND_PEAK). True si « mentor » y était (commande envoyée)."""
@@ -287,7 +322,7 @@ class Listener:
             found += wake.final()[1]
         finally:
             wake.free()
-        good = [(c, e) for w, c, _s, e in found if w == commands.WAKE and c >= self.threshold]
+        good = [(c, e - utt_t0) for c, e in self._confirmed(found, utt_t0) if c >= self.threshold]
         debug("seconde lecture :", _words_text(found) or "—")
         if not good or self._grammar is None:
             return False
@@ -312,6 +347,63 @@ class Listener:
             self._awake_until = time.monotonic() + self.follow_s
             self.on_event("wake", None)
         return True
+
+    def _confirmed(self, words: list, t0: float) -> list:
+        """Les « mentor » de `words` (temps + t0 sur l'horloge commune) qui passent les vérifications :
+        [(confiance, fin sur l'horloge commune)]. Le son relu vient de l'historique (`_hist`)."""
+        hist = bytes(self._hist)
+        hist_t0 = self._t - len(hist) / BYTES_S
+        out = []
+        for w, c, s, e in words:
+            if w != commands.WAKE:
+                continue
+            heard = self._free_words(hist, s + t0 - hist_t0, e + t0 - hist_t0, before=0.8 if self.first_word else 0.3)
+            if heard is None:
+                out.append((c, e + t0))
+                continue
+            if not heard and self._hist and (e + t0 - hist_t0 + 0.3) * BYTES_S > len(hist):
+                debug(f"« mentor » ({c:.2f}) pas encore entier dans le son reçu : la phrase suivante le dira")
+                continue
+            idx = [k for k, (fw, *_r) in enumerate(heard) if fw in WAKE_ALIKES]
+            alike = [heard[k][2] for k in idx]
+            if idx and idx[0] > 0 and heard[idx[0] - 1][0] in DETERMINERS and \
+                    heard[idx[0]][1] - heard[idx[0] - 1][2] < 0.2:
+                debug(f"« {heard[idx[0] - 1][0]} {heard[idx[0]][0]} » : un nom, pas un appel — ignoré")
+                continue
+            if idx and idx[0] > 0 and self.first_word and heard[idx[0]][1] - heard[idx[0] - 1][2] < PAUSE_BEFORE_S:
+                debug(f"« … {heard[idx[0] - 1][0]} {heard[idx[0]][0]} » : pas en début de phrase (Strict) — ignoré")
+                continue
+            if not alike:
+                debug(f"« mentor » ({c:.2f}) relu librement « {' '.join(w for w, *_r in heard) or '—'} » : ignoré")
+                continue
+            debug(f"« mentor » ({c:.2f}) confirmé : relu « {' '.join(f"{w}({fc:.2f})" for w, _s, _e, fc in heard)} »")
+            # fin du mot d'après le décodeur libre : l'écouteur 1 étire souvent « mentor » sur le mot suivant
+            # (« Mentor, allume le chevet » → « le chevet », vu avec la voix Piper)
+            out.append((c, min(e + t0, alike[0] + hist_t0 + 0.05)))
+        return out
+
+    def _free_words(self, utt: bytes, s: float, e: float, before: float = 0.3) -> Optional[list]:
+        """Le son de [s - before ; e + 0,3] (secondes dans `utt`), relu par le décodeur libre : [(mot, début, fin,
+        confiance)], temps dans `utt`. None si le son manque (rien à relire : pas de refus pour autant)."""
+        if self._free is None:
+            return None
+        a = max(0, int((s - before) * RATE)) * 2
+        b = max(a, int((e + 0.3) * RATE) * 2)
+        if b > len(utt):
+            return []                                    # le mot n'est pas encore entier : la phrase suivante l'aura
+        seg = utt[a:b]
+        if len(seg) < BYTES_S // 5:
+            return None
+        self._free.reset()
+        found = []
+        data = bytes(BYTES_S // 2) + seg + bytes(BYTES_S)
+        for i in range(0, len(data), 3200):
+            if self._free.accept(data[i:i + 3200]):
+                found += self._free.result()[1]
+        found += self._free.final()[1]
+        self._free.reset()
+        shift = a / BYTES_S - 0.5                        # temps du segment (avec son demi-silence) → temps dans utt
+        return [(w, fs + shift, fe + shift, fc) for w, fc, fs, fe in found]
 
     def keep_awake(self):
         """Commande incomplète (« allume le », pause, « … chevet ») : l'application attend la suite."""

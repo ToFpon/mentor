@@ -8,7 +8,6 @@ exemples, noms inaudibles, micro coupé, icône de la barre, fenêtre cachée, p
 
 import os
 import shutil
-import subprocess
 import sys
 import tempfile
 import time
@@ -17,6 +16,7 @@ import traceback
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
 sys.path.insert(0, HERE)
+import voices  # noqa: E402  (avant le changement de XDG_DATA_HOME)
 REAL_DATA = os.path.join(os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share"), "mentor")
 REAL_LIB = os.environ.pop("MENTOR_VOSK_LIB", None) or os.path.join(REAL_DATA, "vosk", "libvosk.so")
 REAL_MODEL = os.environ.pop("MENTOR_VOSK_MODEL", None) or os.path.join(REAL_DATA, "models", "vosk-model-small-fr-0.22")
@@ -80,7 +80,7 @@ def system_mute(on: bool):
 app = MentorApp()
 errors: list[str] = []
 steps = []
-REAL = os.path.isfile(REAL_LIB) and os.path.isdir(REAL_MODEL) and shutil.which("espeak-ng")
+REAL = os.path.isfile(REAL_LIB) and os.path.isdir(REAL_MODEL) and voices.available()
 
 
 class Wait:
@@ -200,16 +200,16 @@ def commandes_tapees(win):
 @step
 def vraie_voix(win):
     if not REAL:
-        print("(Vosk, le modèle ou espeak-ng absents : vraie reconnaissance sautée)")
+        print("(Vosk, le modèle ou la voix Piper absents : vraie reconnaissance sautée)")
         return
     wav = os.path.join(TMP, "dit.wav")
-    subprocess.run(["espeak-ng", "-v", "fr", "-s", "150", "-w", wav, "Mentor, éteins le chevet"], check=True)
+    voices.say_wav("Mentor, éteins le chevet", wav)
     os.environ["MENTOR_VOSK_LIB"], os.environ["MENTOR_VOSK_MODEL"] = REAL_LIB, REAL_MODEL
     os.environ["MENTOR_AUDIO_FILE"] = wav
     app.start_engine()
     yield Wait(20, until=lambda: ("SetPower", ("l2", False)) in FAKE_CALLS())
     check(("SetPower", ("l2", False)) in FAKE_CALLS(),
-          f"vraie phrase (espeak-ng) → Vosk → « éteins le chevet » → Euryclée ({app.history[0].heard})")
+          f"vraie phrase (Piper) → Vosk → « éteins le chevet » → Euryclée ({app.history[0].heard})")
     check(app.state == "listening" and len(app.lexicon) > 100000, "à l'écoute, vocabulaire du modèle lu")
     check(win.heard_label.get_visible() and "éteins le chevet" in win.heard_label.get_label(),
           f"ce que Vosk a entendu est montré ({win.heard_label.get_label()})")

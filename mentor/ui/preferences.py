@@ -74,8 +74,8 @@ class PreferencesWindow(Adw.PreferencesWindow):
         self.sensitivity_row = _choice(
             tr("Mot d'activation"), "sensitivity", [tr("Strict"), tr("Normal"), tr("Souple")],
             ["strict", "normal", "loose"],
-            tr("Strict : moins de déclenchements par erreur (télévision) ; souple : « Mentor » entendu même de loin. "
-               "La ligne « Entendu » de la fenêtre aide à choisir"))
+            tr("Strict : « Mentor » seulement en début de phrase, après un silence ; souple : « Mentor » entendu même "
+               "de loin. La ligne « Entendu » de la fenêtre aide à choisir"))
         g.add(self.sensitivity_row)
         follow = Adw.SpinRow.new_with_range(3, 15, 1)
         follow.set_title(tr("Attente après « Mentor » seul"))

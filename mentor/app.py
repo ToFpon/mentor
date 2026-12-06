@@ -240,7 +240,8 @@ class MentorApp(Adw.Application):
         from .backend.listener import Listener
         self.lexicon = words
         self.listener = Listener(path, self._post, threshold=THRESHOLDS.get(settings["sensitivity"], 0.3),
-                                 follow_s=float(settings["follow_s"]))
+                                 follow_s=float(settings["follow_s"]),
+                                 first_word=settings["sensitivity"] == "strict")
         self.listener.muted = settings["muted"]
         self._apply_grammar()
         self.listener.start()
@@ -589,6 +590,7 @@ class MentorApp(Adw.Application):
         elif key in ("sensitivity", "follow_s") and self.listener is not None:
             self.listener.threshold = THRESHOLDS.get(settings["sensitivity"], 0.3)
             self.listener.follow_s = float(settings["follow_s"])
+            self.listener.first_word = settings["sensitivity"] == "strict"
 
     def _sync_tray(self):
         if features.enabled("tray"):
