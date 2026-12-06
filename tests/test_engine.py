@@ -257,6 +257,40 @@ class RealRecognitionTest(unittest.TestCase):
             ev = [k for k, _d in self.say(text) if k in ("command", "wake")]
             self.assertEqual(ev, [], f"{text!r} → {self.events}")
 
+    def test_tv_never_wrong_action(self):
+        """Vu chez Tof : télé à côté, « éteins la cuisine » a éteint une prise. Sous une télé qui parle sans arrêt
+        (12 dB sous la voix) : la bonne commande ou rien (« Peux-tu répéter ? »), JAMAIS une autre action. Chemin de
+        l'application : première forme complète (`parse_first`) + relecture libre (`confirmed`, événement verify)."""
+        tv = voices.tv(TMP)
+        right = 0
+        for text, want in (("Mentor, éteins la cuisine", ("power", "l3", False)),
+                           ("Mentor, allume le chevet", ("power", "l2", True)),
+                           ("Mentor, éteins la prise chambre", ("power", "p2", False)),
+                           ("Mentor, allume la salle de bain", ("power", "s2", True)),
+                           ("Mentor, aspirateur dans la cuisine", ("rooms", "v1", True)),
+                           ("Mentor, scène bonne nuit", ("scene", "sc1", True))):
+            self.events.clear()
+            pcm = voices.mix(speech(text), tv, -12.0) + bytes(64000)
+            for i in range(0, len(pcm), 3200):
+                self.lis.feed(pcm[i:i + 3200])
+            self.lis.flush()
+            time.sleep(0.3)
+            self.lis._awake_until = 0.0
+            heard = None
+            for k, d in self.events:
+                if k == "verify":
+                    heard = d
+                elif k == "command":
+                    try:
+                        cmd = commands.parse_first(d, self.cat)
+                    except commands.NotUnderstood:
+                        continue
+                    if cmd.action == "question" or not commands.confirmed(cmd, heard or [], self.cat):
+                        continue
+                    self.assertEqual((cmd.action, cmd.target, cmd.on), want, f"{text!r} → {d!r} (relu {heard})")
+                    right += 1
+        self.assertGreaterEqual(right, 2, "sous la télé, encore quelques commandes comprises")
+
     def test_wake_after_someone_speaks(self):
         """« Mentor » juste après une phrase (pas de silence avant) : toujours entendu, avec toute la commande."""
         c = self.command("Bon, on regarde le film. Mentor, éteins le chevet")

@@ -171,6 +171,7 @@ class Vosk:
         lib.vosk_recognizer_new_grm.restype = ctypes.c_void_p
         lib.vosk_recognizer_new_grm.argtypes = [ctypes.c_void_p, ctypes.c_float, ctypes.c_char_p]
         lib.vosk_recognizer_set_words.argtypes = [ctypes.c_void_p, ctypes.c_int]
+        lib.vosk_recognizer_set_max_alternatives.argtypes = [ctypes.c_void_p, ctypes.c_int]
         lib.vosk_recognizer_accept_waveform.restype = ctypes.c_int
         lib.vosk_recognizer_accept_waveform.argtypes = [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_int]
         for name in ("vosk_recognizer_result", "vosk_recognizer_partial_result", "vosk_recognizer_final_result"):
@@ -194,8 +195,8 @@ class Model:
         if not self.ptr:
             raise VoskError(f"model: {path}")
 
-    def recognizer(self, words: list[str]) -> "Recognizer":
-        return Recognizer(self, words)
+    def recognizer(self, words: Optional[list[str]], alternatives: int = 0) -> "Recognizer":
+        return Recognizer(self, words, alternatives)
 
     def free(self):
         if self.ptr:
@@ -207,8 +208,10 @@ class Recognizer:
     """Grammaire = morceaux de phrases (« allume le chevet ») que Vosk enchaîne. Résultats : (texte,
     [(mot, confiance, début, fin)]) — temps en secondes depuis la création (ou le dernier `reset`)."""
 
-    def __init__(self, model: Model, words: Optional[list[str]]):
-        """`words` None : sans grammaire (diagnostic : ce que Vosk entend librement)."""
+    def __init__(self, model: Model, words: Optional[list[str]], alternatives: int = 0):
+        """`words` None : sans grammaire (ce que Vosk entend librement). `alternatives` : les N meilleures hypothèses
+        (`alternatives` après `result()` : leurs mots ; les résultats rendus restent ceux de la meilleure)."""
+        self.alternatives: list = []
         self.lib = model.vosk.lib
         if words is None:
             self.ptr = self.lib.vosk_recognizer_new(model.ptr, float(RATE))
@@ -219,6 +222,8 @@ class Recognizer:
         if not self.ptr:
             raise VoskError("recognizer")
         self.lib.vosk_recognizer_set_words(self.ptr, 1)
+        if alternatives:
+            self.lib.vosk_recognizer_set_max_alternatives(self.ptr, alternatives)
 
     def accept(self, pcm: bytes) -> bool:
         """True : fin d'un énoncé (silence), `result()` le donne."""
@@ -237,18 +242,38 @@ class Recognizer:
                 d = json.loads(re.sub(r"(?<=\d),(?=\d)", ".", text))
             except ValueError:
                 return "", []
+        if not isinstance(d, dict):
+            return "", []
+        alts = d.get("alternatives")
+        if isinstance(alts, list) and alts:           # N meilleures : la première fait foi (confiance non donnée)
+            d = {"text": alts[0].get("text", ""), "result": [dict(w, conf=1.0) for w in alts[0].get("result", [])]}
         words = [(w.get("word", ""), float(w.get("conf", 0)), float(w.get("start", 0)), float(w.get("end", 0)))
                  for w in d.get("result", [])]
         return d.get("text", d.get("partial", "")), words
 
+    @staticmethod
+    def _alternatives(raw: bytes) -> list:
+        try:
+            d = json.loads(re.sub(r"(?<=\d),(?=\d)", ".", raw.decode("utf-8", "replace")))
+        except ValueError:
+            return []
+        alts = d.get("alternatives") if isinstance(d, dict) else None
+        return [[(w.get("word", ""), float(w.get("start", 0)), float(w.get("end", 0))) for w in a.get("result", [])]
+                for a in alts or [] if isinstance(a, dict)]
+
     def result(self) -> tuple[str, list]:
-        return self._parse(self.lib.vosk_recognizer_result(self.ptr))
+        return self._keep(self.lib.vosk_recognizer_result(self.ptr))
+
+    def _keep(self, raw: bytes) -> tuple[str, list]:
+        text, words = self._parse(raw)
+        self.alternatives = self._alternatives(raw)
+        return text, words
 
     def partial(self) -> str:
         return self._parse(self.lib.vosk_recognizer_partial_result(self.ptr))[0]
 
     def final(self) -> tuple[str, list]:
-        return self._parse(self.lib.vosk_recognizer_final_result(self.ptr))
+        return self._keep(self.lib.vosk_recognizer_final_result(self.ptr))
 
     def reset(self):
         self.lib.vosk_recognizer_reset(self.ptr)

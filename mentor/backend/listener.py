@@ -56,8 +56,12 @@ BYTES_S = RATE * 2
 # Ce que le décodeur libre peut écrire pour « Mentor » (le petit modèle préfère souvent « menteur »)
 WAKE_ALIKES = {"mentor", "mentors", "menteur", "menteurs", "mentore", "m'entends", "m'entend", "mentorat"}
 PAUSE_BEFORE_S = 0.35
+TOR_PARTS = {"tort", "torts", "tord", "tor", "thor", "tore"}
+MEN_ENDS = ("ment", "mant", "men", "man", "sent", "sant", "rent")
+ALTERNATIVES = int(os.environ.get("MENTOR_ALTERNATIVES", "5"))     # hypothèses relues pour confirmer « mentor »
 # « c'est UN menteur », « LE mentor de mon fils » : précédé d'un déterminant, c'est un nom, pas un appel
-DETERMINERS = {"un", "une", "le", "la", "l'", "ce", "cet", "mon", "ton", "son", "notre", "votre", "leur", "du", "au",
+# (pas « mon », « ton », « son » : sous une télé, son « mon » juste avant « Mentor » le faisait rejeter)
+DETERMINERS = {"un", "une", "le", "la", "l'", "ce", "cet", "notre", "votre", "leur", "du", "au",
                "des", "les", "ces", "mes", "tes", "ses", "nos", "vos", "leurs", "aux", "quel", "quelle", "sale",
                "vieux", "gros", "petit", "grand", "beau", "vrai", "sacré", "ce", "aucun"}
 KEEP_S = 15                              # son gardé de la phrase en cours
@@ -126,6 +130,7 @@ class Listener:
         self._cmd = None
         self._wake = None
         self._free = None                       # décodeur libre (vérification de « mentor »)
+        self._alt_alike = None
         self._model = None
         self.dropped = 0
         self._grammar: Optional[list] = None
@@ -171,7 +176,7 @@ class Listener:
             model = Vosk(self.lib_path).model(self.model_path)
             self._model = model
             self._wake = model.recognizer([commands.WAKE])
-            self._free = model.recognizer(None)
+            self._free = model.recognizer(None, ALTERNATIVES)
             self._free.accept(bytes(BYTES_S))            # premier décodage lent (0,4 s) : fait d'avance
             self._free.final()
             self._free.reset()
@@ -282,6 +287,8 @@ class Listener:
                     tokens = [w for w, c, s, e in words if s >= self._awake_from and w not in ("[unk]", commands.WAKE)]
                     if tokens:
                         debug("commande :", " ".join(tokens))
+                        spoken = [x for x in words if x[2] >= self._awake_from and x[0] not in ("[unk]", commands.WAKE)]
+                        self._verify(min(x[2] for x in spoken), max(x[3] for x in spoken))
                         self._results.clear()
                         self._awake_until = 0.0
                         self.on_event("heard", (" ".join(tokens), None))
@@ -294,6 +301,9 @@ class Listener:
             return                                       # l'écouteur 2 n'a pas encore fini sa phrase
         tokens = [w for w, *_r in after if w not in ("[unk]", commands.WAKE)]
         debug("commande :", _words_text(after) or "—")
+        if tokens:
+            spoken = [x for x in after if x[0] not in ("[unk]", commands.WAKE)]
+            self._verify(min(x[2] for x in spoken), max(x[3] for x in spoken))
         self.on_event("heard", (" ".join([commands.WAKE] + tokens), self._wake_conf))
         wake_end = self._wake_end
         self._wake_end = None
@@ -341,6 +351,7 @@ class Listener:
         debug("seconde lecture, commande :", _words_text(said) or "—")
         self.on_event("heard", (" ".join([commands.WAKE] + tokens), conf))
         if tokens:
+            self.on_event("verify", self._free_pcm(rest))
             self.on_event("command", " ".join(tokens))
         else:
             self._awake_from = self._t
@@ -365,6 +376,10 @@ class Listener:
                 debug(f"« mentor » ({c:.2f}) pas encore entier dans le son reçu : la phrase suivante le dira")
                 continue
             idx = [k for k, (fw, *_r) in enumerate(heard) if fw in WAKE_ALIKES]
+            if not idx:
+                # sous une télé, « Men|tor » relu en deux mots : « présent tort », « mobilisant tort »
+                idx = [k for k in range(1, len(heard)) if heard[k][0] in TOR_PARTS
+                       and heard[k - 1][0].endswith(MEN_ENDS) and heard[k][1] - heard[k - 1][2] < 0.1]
             alike = [heard[k][2] for k in idx]
             if idx and idx[0] > 0 and heard[idx[0] - 1][0] in DETERMINERS and \
                     heard[idx[0]][1] - heard[idx[0] - 1][2] < 0.2:
@@ -373,6 +388,11 @@ class Listener:
             if idx and idx[0] > 0 and self.first_word and heard[idx[0]][1] - heard[idx[0] - 1][2] < PAUSE_BEFORE_S:
                 debug(f"« … {heard[idx[0] - 1][0]} {heard[idx[0]][0]} » : pas en début de phrase (Strict) — ignoré")
                 continue
+            if not alike and self._alt_alike is not None and not (self.first_word and heard and
+                                                                 heard[0][1] < s + t0 - hist_t0 - PAUSE_BEFORE_S):
+                debug(f"« mentor » ({c:.2f}) confirmé par une hypothèse suivante (meilleure : "
+                      f"« {' '.join(w for w, *_r in heard)} »)")
+                alike = [self._alt_alike]
             if not alike:
                 debug(f"« mentor » ({c:.2f}) relu librement « {' '.join(w for w, *_r in heard) or '—'} » : ignoré")
                 continue
@@ -395,15 +415,45 @@ class Listener:
         if len(seg) < BYTES_S // 5:
             return None
         self._free.reset()
-        found = []
+        found, alts = [], []
         data = bytes(BYTES_S // 2) + seg + bytes(BYTES_S)
+        for i in range(0, len(data), 3200):
+            if self._free.accept(data[i:i + 3200]):
+                found += self._free.result()[1]
+                alts += self._free.alternatives[1:]
+        found += self._free.final()[1]
+        alts += self._free.alternatives[1:]
+        self._free.reset()
+        shift = a / BYTES_S - 0.5                        # temps du segment (avec son demi-silence) → temps dans utt
+        # sous une télé, la meilleure hypothèse est souvent brouillée (« nos manta ») : « menteur » dans l'une des
+        # suivantes compte aussi, pour le MOT seulement (le reste de la vérification lit la meilleure)
+        self._alt_alike = next((fe + shift for alt in alts for fw, fs, fe in alt
+                                if fw in WAKE_ALIKES and s - 0.15 < fs + shift < e + 0.1), None)
+        return [(w, fs + shift, fe + shift, fc) for w, fc, fs, fe in found]
+
+    def _verify(self, s: float, e: float):
+        """Ce que le décodeur LIBRE entend sur le son de la commande ([s ; e], horloge commune) → événement « verify »
+        juste avant « command » : l'application vérifie que la commande comprise s'y retrouve (`commands.confirmed`)."""
+        hist = bytes(self._hist)
+        hist_t0 = self._t - len(hist) / BYTES_S
+        a = max(0, int((s - 0.2 - hist_t0) * RATE)) * 2
+        b = min(len(hist), max(a, int((e + 0.3 - hist_t0) * RATE) * 2))
+        self.on_event("verify", self._free_pcm(hist[a:b]))
+
+    def _free_pcm(self, pcm: bytes) -> list:
+        if self._free is None or len(pcm) < BYTES_S // 5:
+            return []
+        self._free.reset()
+        found = []
+        data = bytes(BYTES_S // 2) + pcm + bytes(BYTES_S)
         for i in range(0, len(data), 3200):
             if self._free.accept(data[i:i + 3200]):
                 found += self._free.result()[1]
         found += self._free.final()[1]
         self._free.reset()
-        shift = a / BYTES_S - 0.5                        # temps du segment (avec son demi-silence) → temps dans utt
-        return [(w, fs + shift, fe + shift, fc) for w, fc, fs, fe in found]
+        words = [w for w, *_r in found]
+        debug("relecture libre de la commande :", " ".join(words) or "—")
+        return words
 
     def keep_awake(self):
         """Commande incomplète (« allume le », pause, « … chevet ») : l'application attend la suite."""

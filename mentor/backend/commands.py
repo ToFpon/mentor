@@ -427,6 +427,10 @@ def parse(text: str, catalog: Catalog) -> Command:
                     and all(fold(w) in heard for w in significant(r.words) or [base(w) for w in r.words])]
             chosen = full or rooms
             return Command("rooms", vac.id, names=[r.name for r in chosen], label=vac.name)
+        if s & {"dans", "pièce", "pièces"}:
+            # une pièce était demandée (« aspirateur dans la … ») mais pas comprise : surtout pas TOUT le ménage
+            # (vu au banc avec une télé : « aspirateur dans la la tv » lançait l'aspirateur partout)
+            raise NotUnderstood("unknown")
         return Command("vacuum", vac.id, names=["start"], label=vac.name)
 
     # --- scènes
@@ -498,3 +502,83 @@ def _question(said: list, s: set, catalog: Catalog) -> Command:
         t = _one(devices, "device")
         return Command("question", "state", names=[t.id], label=t.name)
     raise NotUnderstood("unknown_question")
+
+
+# ---------------------------------------------------------------- bruit de fond (télé) : jamais la mauvaise action
+# Vu chez Tof : télé allumée, « Mentor, éteins la cuisine » a éteint une PRISE. Deux raisons, mesurées avec une
+# fausse télé sous la voix : la télé ne se tait jamais, la phrase ne finit donc pas et ses mots s'ajoutent à la
+# commande (« allume le chevet MET DANS À TRENTE ») ; et la grammaire fermée range ce qu'elle entend mal dans un nom
+# d'appareil. D'où `parse_first` (la commande s'arrête à sa première forme complète) et `confirmed` (le verbe et
+# l'appareil se retrouvent dans une relecture LIBRE du son).
+
+NEW_CLAUSE = ON | OFF | SET | VAC_START | VAC_STOP | VAC_DOCK | SCENE_VERBS | QUESTION
+
+
+def parse_first(text: str, catalog: "Catalog") -> Command:
+    """Comme `parse`, mais sur le début de la phrase : la première forme complète, prolongée tant que les mots qui
+    suivent la précisent (« … à cinquante pour cent », « … et la salle de bain », « lampe » → « lampe deux ») ;
+    un nouveau verbe ou un mot de question ouvre une autre phrase (la télé) : ignorée. Rien de complet : `parse`."""
+    tokens = [w for w in text.split() if w != "[unk]"]
+    best: Optional[Command] = None
+    used: list = []
+    for k in range(1, len(tokens) + 1):
+        w = base(tokens[k - 1].lower())
+        if best is not None and w in NEW_CLAUSE:
+            break
+        used.append(w)
+        try:
+            cmd = parse(" ".join(tokens[:k]), catalog)
+        except NotUnderstood:
+            continue                                     # « aspirateur dans la » … « cuisine » : la suite précise
+        if best is not None and cmd.action == "question" and best.action != "question":
+            break
+        best = cmd
+    if best is None:
+        return parse(text, catalog)
+    if best.action == "vacuum" and best.names == ["start"] and set(used) & {"dans", "pièce", "pièces"}:
+        raise NotUnderstood("unknown")                   # une pièce demandée mais pas comprise : pas TOUT le ménage
+    return best
+
+
+ON_STEMS = ("allum", "rallum", "activ", "demarr", "ouvr")
+OFF_STEMS = ("etei", "eteign", "coup", "desactiv", "ferm")
+
+
+def _stem_match(word: str, name_word: str) -> bool:
+    if word == name_word:
+        return True
+    if len(word) >= 4 and len(name_word) >= 4 and word[:4] == name_word[:4]:
+        return True
+    return False
+
+
+def confirmed(cmd: Command, heard: list[str], catalog: "Catalog") -> bool:
+    """La commande comprise se retrouve-t-elle dans ce qu'a entendu le décodeur LIBRE (`heard`, mots relus sur le
+    même son) ? Au moins un mot du nom de l'appareil (ou de la pièce, de la scène), le nombre d'une luminosité, et un
+    verbe qui ne dit pas le contraire. Les questions ne commandent rien : toujours confirmées. Liste vide : pas de relecture → confirmé."""
+    if not heard or cmd.action == "question":
+        return True
+    said = [fold(w).lstrip("ld'").strip("'") or fold(w) for w in heard]
+    said = [w.split("'")[-1] for w in said]
+    if cmd.action in ("power", "outlet", "tab") and not cmd.impulse:
+        # verbe CONTREDIT seulement : « éteins » juste après « Mentor » est souvent relu « est », « et un »
+        mine, other = (ON_STEMS, OFF_STEMS) if cmd.on else (OFF_STEMS, ON_STEMS)
+        if any(w.startswith(other) for w in said) and not any(w.startswith(mine) for w in said):
+            return False
+    names: list[str] = []
+    if cmd.action in ("power", "outlet", "brightness"):
+        names = [cmd.label]
+    elif cmd.action == "rooms":
+        names = list(cmd.names)
+    elif cmd.action == "scene":
+        names = [cmd.label]
+    elif cmd.action == "tab":
+        names = ["lumières lumiere tout prises interrupteurs"]
+    elif cmd.action == "vacuum":
+        names = ["aspirateur " + cmd.label]
+    if cmd.action == "brightness" and parse_number(said) != cmd.value and parse_number(heard) != cmd.value:
+        return False                                     # « à cinquante » : le nombre doit être entendu aussi
+    words = [fold(w) for n in names for w in re.split(r"[\s/'\-]+", n or "") if len(fold(w)) >= 3]
+    if not words:
+        return True
+    return any(_stem_match(h, w) for h in said for w in words)

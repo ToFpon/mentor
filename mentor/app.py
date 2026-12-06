@@ -58,6 +58,7 @@ def reason_text(e: commands.NotUnderstood) -> str:
         "unknown_scene": tr("Je ne connais pas cette scène"),
         "unknown_question": tr("Je n'ai pas compris la question"),
         "no_sensor": tr("Euryclée ne connaît aucun capteur pour ça"),
+        "unconfirmed": tr("Pas bien entendu « {0} » : rien fait").format(e.detail),
     }.get(e.code, tr("Je n'ai pas compris"))
 
 
@@ -87,6 +88,8 @@ class MentorApp(Adw.Application):
         self.euryclee = None
         self._pending = None                # (commande, texte entendu, échéance) en attente d'Euryclée
         self._prefix = None                 # (début de commande incomplet, échéance) : « allume le » … « chevet »
+        self._verify_words = None           # relecture libre de la dernière commande dite (bruit de fond)
+        self._verified: list = []           # celles des morceaux d'une commande en deux temps
         self._woke_alone = False            # « Mentor » seul entendu, commande attendue
         self._notifier = None
         self.bubble = None                  # bulle d'écoute (fonctionnalité « bubble »)
@@ -331,9 +334,12 @@ class MentorApp(Adw.Application):
             elif self.bubble is not None:
                 self.bubble.idle()
             self._woke_alone = False
+        elif kind == "verify":
+            self._verify_words = data                    # relecture libre du son de la commande qui suit
         elif kind == "command":
             self._woke_alone = False
-            self.run_command(data)
+            heard, self._verify_words = self._verify_words, None
+            self.run_command(data, heard=heard)
         elif kind == "heard":
             self.heard = data
             self.emit("heard")
@@ -411,12 +417,17 @@ class MentorApp(Adw.Application):
         return self.euryclee is not None and self.euryclee.launch()
 
     # ------------------------------------------------ commandes
-    def run_command(self, text: str):
-        """Commande entendue (ou tapée) : comprise d'après les appareils connus, envoyée à Euryclée."""
+    def run_command(self, text: str, heard: Optional[list] = None):
+        """Commande entendue (ou tapée) : comprise d'après les appareils connus, envoyée à Euryclée. `heard` : ce que
+        le décodeur libre a relu sur le même son (commande dite) ; None pour une commande tapée."""
         if self._prefix is not None and time.monotonic() < self._prefix[1]:
             text = f"{self._prefix[0]} {text}"           # « allume le » … « chevet »
+            if heard is not None:
+                heard = self._verified + heard
         self._prefix = None
+        self._verified = []
         if commands.incomplete(text) and self.listener is not None:
+            self._verified = list(heard or [])
             self._prefix = (text, time.monotonic() + float(settings["follow_s"]))
             self.listener.keep_awake()
             if self.bubble is not None:
@@ -428,7 +439,13 @@ class MentorApp(Adw.Application):
         self.awake = False
         self.emit("wake")
         try:
-            cmd = commands.parse(text, self.catalog)
+            # la première forme complète : les mots d'une télé qui parle encore ne s'y ajoutent pas
+            cmd = commands.parse_first(text, self.catalog) if heard is not None else commands.parse(text, self.catalog)
+            if heard is not None and not commands.confirmed(cmd, heard, self.catalog):
+                if os.environ.get("MENTOR_DEBUG"):
+                    print(f"[mentor] « {text} » pas confirmé par la relecture libre (« {' '.join(heard) or '—'} ») :"
+                          " rien fait", file=sys.stderr, flush=True)
+                raise commands.NotUnderstood("unconfirmed", text)
         except commands.NotUnderstood as e:
             if not self.described and self.euryclee is not None and not self.euryclee.present:
                 self._wait_euryclee(None, text)          # appareils pas encore connus : Euryclée d'abord

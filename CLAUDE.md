@@ -127,6 +127,23 @@ directement. Nom : Mentor, dont Athéna prend les traits pour guider Télémaque
   reconnaissance passés d'espeak (voix robotique : « Mentor » relu « hum ») à Piper siwis, bruit de synthèse à 0
   (`tests/voices.py`, sinon chaque synthèse diffère) : `test_conversation_does_not_trigger`,
   `test_wake_after_someone_speaks`, `test_strict_needs_start_of_phrase`.
+- TÉLÉ À CÔTÉ (vu chez Tof : « Mentor ne comprend plus grand-chose », et « éteins la cuisine » a éteint une PRISE).
+  Banc : `voices.tv` (présentateur espeak, voix d'homme, qui ne se tait jamais) sous les commandes (Piper), à -12 /
+  -6 / 0 dB. Avant : à -12 dB, 3 bonnes, 2 MAUVAISES actions, 5 rien. Deux causes : la phrase ne finit jamais (pas
+  de silence) → les mots de la télé s'ajoutent (« allume le chevet MET DANS À TRENTE », et `_last_verb` : le dernier
+  verbe gagnait) ; la grammaire fermée range ce qu'elle entend mal dans un nom d'appareil. Corrigé :
+  `commands.parse_first` (commande dite = première forme complète, prolongée tant que la suite la précise —
+  « à cinquante pour cent », « et la salle de bain », « lampe » → « lampe deux » ; un nouveau verbe / mot de question
+  arrête) ; `commands.confirmed` (le décodeur libre relit le son de la commande, événement « verify » du Listener juste
+  avant « command » : un mot du nom de l'appareil / de la pièce / de la scène doit y être, le nombre d'une luminosité
+  aussi, et le verbe ne doit pas être CONTREDIT — « éteins » après « Mentor » est souvent relu « est ») → sinon
+  « Pas bien entendu … : rien fait », la voix dit « Peux-tu répéter ? ». Commandes tapées : pas de relecture.
+  « aspirateur dans la [incompris] » : rien (avant : TOUT le ménage). « Mentor » sous la télé : « Men|tor » relu en
+  deux mots (« présent tort ») accepté (`TOR_PARTS` / `MEN_ENDS`), possessifs retirés de `DETERMINERS` (le « mon » de
+  la télé juste avant). Hypothèses suivantes du décodeur libre (`ALTERNATIVES`, `Recognizer.alternatives`) : aucun
+  gain mesuré, gardées. Après : sans télé 10/10 ; -12 dB 6 bonnes, 0 mauvaise ; -6 / 0 dB : rien (une question au
+  plus, sans action). Testé : `NoisyRoomTest`, `test_tv_never_wrong_action`. Limite assumée : télé forte = parler
+  plus fort ou plus près du micro (comme les enceintes connectées).
 - `backend/audio.py` : GStreamer `pulsesrc client-name=Mentor ! … S16LE mono 16 kHz ! appsink`, morceaux de 0,1 s,
   niveau ; `MENTOR_AUDIO_FILE` = un fichier à la place du micro (tests, captures ; silence ajouté à la fin).
   `sources()` : micros (GstDeviceMonitor).

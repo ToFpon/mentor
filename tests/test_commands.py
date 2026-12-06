@@ -263,5 +263,43 @@ class VocabularyTest(unittest.TestCase):
         self.assertEqual(c.words_of("L'entrée / Porche", {"entrée", "porche", "l'"}), ["l'", "entrée", "porche"])
 
 
+class NoisyRoomTest(unittest.TestCase):
+    """Vu chez Tof : télé allumée, « Mentor, éteins la cuisine » a éteint une PRISE. Au banc (fausse télé sous la
+    voix) : les mots de la télé s'ajoutaient à la commande et la grammaire fermée inventait l'appareil."""
+
+    def setUp(self):
+        self.cat = c.Catalog.from_describe(DESCRIBE)
+
+    def test_first_complete_command(self):
+        p = lambda t: c.parse_first(t, self.cat)
+        cmd = p("allume le chevet mets dans à trente")           # la télé continue après la commande
+        self.assertEqual((cmd.action, cmd.target, cmd.on), ("power", "l2", True))
+        cmd = p("éteins la prise chambre éteins entrée porche")
+        self.assertEqual((cmd.action, cmd.target, cmd.on), ("power", "p2", False))
+        cmd = p("mets le salon à cinquante pour cent")            # la suite précise : gardée
+        self.assertEqual((cmd.action, cmd.value), ("brightness", 50))
+        cmd = p("aspirateur dans la cuisine et la salle de bain")
+        self.assertEqual(cmd.names, ["Cuisine", "Salle de bain"])
+        cmd = p("quelle température dans la chambre active")
+        self.assertEqual(cmd.action, "question")
+        with self.assertRaises(c.NotUnderstood):                 # une pièce demandée, pas comprise : pas TOUT
+            p("aspirateur dans la la tv")
+        with self.assertRaises(c.NotUnderstood):
+            c.parse("aspirateur dans la la tv", self.cat)
+
+    def test_confirmed_by_free_reading(self):
+        ok = lambda t, heard: c.confirmed(c.parse_first(t, self.cat), heard.split(), self.cat)
+        self.assertTrue(ok("éteins la cuisine", "éteins la cuisine"))
+        self.assertTrue(ok("éteins la cuisine", "il est à la cuisine"), "« éteins » relu « est » : pas contredit")
+        self.assertFalse(ok("éteins la prise chambre", "et un la cuisine"), "la prise n'a pas été dite")
+        self.assertFalse(ok("éteins la cuisine", "allume la cuisine"), "verbe contredit")
+        self.assertFalse(ok("mets le salon à cinquante", "mets le salon à trente"), "nombre différent")
+        self.assertTrue(ok("mets le salon à cinquante", "mais le salon à cinquante"))
+        self.assertTrue(ok("aspirateur dans la cuisine", "aspirateur dans la cuisine"))
+        self.assertFalse(ok("scène bonne nuit", "hommes et femmes et vraiment de l'article"))
+        self.assertTrue(ok("quelle température dans la chambre", "il fera beau"), "une question ne commande rien")
+        self.assertTrue(ok("allume le chevet", ""), "pas de relecture (commande tapée) : rien à vérifier")
+
+
 if __name__ == "__main__":
     unittest.main()

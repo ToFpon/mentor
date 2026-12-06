@@ -193,7 +193,7 @@ def spoken_failure(code: str, detail: str, message: str) -> str:
     """Pas compris : phrase courte ; « Lequel ? Lampe 1, Lampe 2 » → « Quelle lampe ? » ; autres refus : le message."""
     if not french_ui():
         return message
-    if code in ("empty", "unknown", "missing_verb", "unknown_question"):
+    if code in ("empty", "unknown", "missing_verb", "unknown_question", "unconfirmed"):
         return random.choice(AGAIN)
     if code == "ambiguous":
         return which([n.strip() for n in detail.split(",") if n.strip()]) or "Lequel ?"
