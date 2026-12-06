@@ -261,8 +261,11 @@ directement. Nom : Mentor, dont Athéna prend les traits pour guider Télémaque
   d'Euryclée en consigne système (identique d'un appel à l'autre : Ollama garde ce début en mémoire), réponse forcée
   en JSON (`format` = schéma, noms en `enum`), `think: false` (avec réflexion : 2 236 jetons, 2 min pour une ligne),
   temps de chaque phrase, et ce qu'en fait la grammaire. Machine de Tof (Ryzen AI 9 365, 32 Go, sur le processeur) :
-  écriture 18,5 jetons/s, lecture de la consigne ~80 jetons/s. Piste : « dernier recours » quand la grammaire n'a rien
-  compris, avec confirmation avant d'agir — à décider sur les résultats.
+  écriture 18,5 jetons/s, lecture de la consigne ~80 jetons/s. RÉSULTAT (qwen3.5:4b, 619 jetons de maison) : 4 à 7 s
+  par phrase, 20 à 38 s quand il énumère ; « éteins tout, je vais me coucher » → « Prise Lola » et les ventilateurs
+  éteints, « coupe tout sauf la chambre » → scène « ÉTEINDRE TOUT », luminosités sans valeur, aspirateur sans pièce.
+  ABANDONNÉ (Tof : « ce n'est pas fait pour moi ») ; outil gardé pour un futur modèle. Vu au passage : au clavier,
+  la grammaire ignore « sauf » (« coupe tout sauf la chambre » = toutes les lumières) — pas demandé, pas corrigé.
 - `ui/window.py` : page d'installation (journal, progression) ; page principale : icône, état, niveau du micro,
   essai au clavier, dernières commandes, exemples tirés des appareils (`examples`), noms inaudibles ; bandeau
   « Euryclée n'est pas lancée ». `ui/preferences.py` : Général (style, langue, démarrage), Écoute (micro, mot
