@@ -1,3 +1,16 @@
+mentor (0.8.0~noble1) noble; urgency=medium
+
+  * Écoute améliorée (Préférences, Écoute) : sherpa-onnx et le modèle
+    français Kroko repèrent « Mentor » et contrôlent chaque commande. Bien
+    mieux compris avec une voix grave, cassée ou soufflée, et avec la télé.
+  * Jamais une autre action que celle demandée : les mots de la télé ne
+    s'ajoutent plus à la commande, une commande mal entendue est refusée
+    (« Peux-tu répéter ? »).
+  * Plus de déclenchement en pleine conversation sur un mot qui ressemble
+    vaguement à « Mentor ».
+
+ -- Tof <nourpon@gmail.com>  Sun, 06 Dec 2026 13:31:55 +0000
+
 mentor (0.7.0~noble1) noble; urgency=medium
 
   * Réponses courtes à la voix : « OK » ou « D'accord » quand c'est fait,

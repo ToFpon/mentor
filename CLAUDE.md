@@ -303,6 +303,7 @@ de 512 caractères. Paquet vérifié ici : dpkg-buildpackage, lintian sans remar
    seul bon article dans la grammaire ; avec Euryclée 0.8.3 (impulse_outlets dans Describe).
    FAIT et publié en 0.7.0 (validé par Tof : « précis et ça me plaît ») : voix courte (OK / D'accord), « quel accès
    est ouvert ? », plusieurs pièces pour l'aspirateur.
-   EN COURS : écoute améliorée (sherpa-onnx + Kroko), à essayer chez Tof.
+   FAIT et publié en 0.8.0 (Tof : « ça match beaucoup plus », à suivre au quotidien) : écoute améliorée
+   (sherpa-onnx + Kroko), fausses alertes en conversation, jamais la mauvaise action avec la télé.
 3. Plus tard (idées) : commandes en anglais et en allemand (modèles Vosk
    small-en / small-de + règles), autres cibles (Ithaca, Nausicaa par MPRIS).

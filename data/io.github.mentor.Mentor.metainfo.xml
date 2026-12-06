@@ -69,6 +69,15 @@
   </requires>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.8.0" date="2026-12-06">
+      <description>
+        <ul>
+          <li>Enhanced listening (Preferences, Listening): sherpa-onnx and the French Kroko model spot "Mentor" and double-check every command; much better with a deep, husky or breathy voice and with the TV on</li>
+          <li>Never another action than the one asked for: TV words no longer join the command, a misheard command is refused ("can you repeat?")</li>
+          <li>No more triggering in the middle of a conversation on a word that only vaguely sounds like "Mentor"</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.7.0" date="2026-12-06">
       <description>
         <ul>
