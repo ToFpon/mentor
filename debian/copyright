@@ -7,7 +7,9 @@ Comment: Vosk (Alpha Cephei, Apache-2.0) and its French model are NOT shipped:
  checks their SHA-256 checksums. Same for Piper (Michael Hansen, MIT,
  https://github.com/rhasspy/piper) and its French voice "siwis"
  (fr_FR-siwis-medium, trained on the SIWIS French Speech Synthesis Database,
- University of Edinburgh, CC-BY 4.0).
+ University of Edinburgh, CC-BY 4.0). Same for sherpa-onnx (k2-fsa,
+ Apache-2.0, https://github.com/k2-fsa/sherpa-onnx) and the Kroko French
+ community model (Banafo, CC-BY-SA, https://huggingface.co/Banafo/Kroko-ASR).
 
 Files: *
 Copyright: 2026 Tof <nourpon@gmail.com>

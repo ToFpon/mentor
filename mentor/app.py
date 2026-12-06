@@ -244,11 +244,41 @@ class MentorApp(Adw.Application):
         self.lexicon = words
         self.listener = Listener(path, self._post, threshold=THRESHOLDS.get(settings["sensitivity"], 0.3),
                                  follow_s=float(settings["follow_s"]),
-                                 first_word=settings["sensitivity"] == "strict")
+                                 first_word=settings["sensitivity"] == "strict", sherpa=self.sherpa_wanted())
         self.listener.muted = settings["muted"]
         self._apply_grammar()
         self.listener.start()
         self.refresh_describe()
+
+    @staticmethod
+    def sherpa_wanted() -> bool:
+        """Écoute améliorée : fonctionnalité active ET sherpa-onnx installé."""
+        from .backend import sherpa
+        return features.enabled("sherpa") and sherpa.installed()
+
+    def install_sherpa(self, log, progress, done):
+        """sherpa-onnx + Kroko, dans un fil (comme `install_voice`) ; l'écoute redémarre avec eux."""
+        from .backend import installer, sherpa
+        cancel = threading.Event()
+
+        def work():
+            err = None
+            try:
+                sherpa.install(lambda s: GLib.idle_add(lambda: (log(s), False)[1]),
+                               lambda f: GLib.idle_add(lambda: (progress(f), False)[1]), cancel)
+            except installer.InstallError as e:
+                err = str(e)
+            except Exception as e:                       # noqa: BLE001
+                err = repr(e)
+
+            def finish():
+                done(err)
+                if err is None and self.listener is not None:
+                    self.start_engine()
+                return False
+            GLib.idle_add(finish)
+        threading.Thread(target=work, daemon=True).start()
+        return cancel
 
     def _start_mic(self):
         from .backend.audio import Microphone
@@ -600,6 +630,8 @@ class MentorApp(Adw.Application):
         if key == "features":
             self._sync_tray()
             self.sync_bubble()
+            if self.listener is not None and self.listener.use_sherpa != self.sherpa_wanted():
+                self.start_engine()                      # écoute améliorée allumée / coupée : écouteur refait
         elif key == "microphone" and self.listener is not None and self.listener.ready:
             self._start_mic()
         if key == "microphone" and self._mute_watch is not None:
@@ -670,8 +702,14 @@ class MentorApp(Adw.Application):
             comments=tr("Votre maison à la voix, sans Internet"),
             website="https://github.com/ToFpon/mentor", issue_url="https://github.com/ToFpon/mentor/issues")
         about.add_credit_section(tr("Reconnaissance vocale"), [
-            "Vosk (Alpha Cephei, Apache-2.0) https://alphacephei.com/vosk/"])
+            "Vosk (Alpha Cephei, Apache-2.0) https://alphacephei.com/vosk/",
+            "sherpa-onnx (k2-fsa, Apache-2.0) https://github.com/k2-fsa/sherpa-onnx",
+            "Kroko ASR (Banafo, CC-BY-SA) https://huggingface.co/Banafo/Kroko-ASR"])
         about.add_legal_section("Vosk", "Copyright 2019-2022 Alpha Cephei Inc.", Gtk.License.APACHE_2_0, None)
+        about.add_legal_section("sherpa-onnx", "Copyright 2022-2026 Xiaomi Corporation (k2-fsa)",
+                                Gtk.License.APACHE_2_0, None)
+        about.add_legal_section("Kroko ASR", "Banafo — modèle communautaire français",
+                                Gtk.License.CUSTOM, "CC-BY-SA https://huggingface.co/Banafo/Kroko-ASR")
         about.add_credit_section(tr("Voix"), [
             "Piper (Michael Hansen, MIT) https://github.com/rhasspy/piper",
             "siwis — SIWIS French Speech Synthesis Database (University of Edinburgh, CC-BY 4.0) "

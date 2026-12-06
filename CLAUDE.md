@@ -212,15 +212,33 @@ directement. Nom : Mentor, dont Athéna prend les traits pour guider Télémaque
   (MENTOR_DEBUG) à Vosk avec la grammaire des appareils d'Euryclée, une grammaire minimale et sans grammaire ;
   grammaire écrite dans ~/.cache/mentor/grammaire.txt. Ligne « 0. comme Mentor » : la phrase rejouée aux deux
   écouteurs, comme en vrai. C'est lui qui a montré le « l'inter » chez Tof. Phrases vides / espaces en trop retirées de la grammaire.
-- ESSAI sherpa-onnx (Tof : « Vosk a ses limites », 06/12/2026) : `python3 -m mentor.compare` (outil de diagnostic,
-  rien dans Mentor ne change) — sherpa-onnx 2.0.3 (paquets PyPI décompressés sans pip) + streaming-zipformer-fr
-  int8 dans ~/.cache/mentor/essai-sherpa, empreintes figées ; ~10 phrases enregistrées avec le micro de Mentor (tirées
-  des appareils d'Euryclée, `prompts`) dans ~/.cache/mentor/essai, puis « Mentor actuel » (Listener rejoué +
-  parse_first + confirmed) contre « Hybride » (sherpa transcrit et repère « Mentor », grammaire Vosk pour la
-  commande, contrôle sur la transcription de sherpa) ; `--rejouer`. Banc d'ici (voix Piper, fausse télé) :
-  sans bruit Vosk 10/10, sherpa seul 6/10 (« éteins » → « est à », « mets » → « mais », hotwords sans effet),
-  hybride 10/10 ; -12 dB 6 / 5 / 5 ; -6 dB 0 / 3 / 3 ; 0 dB 0 / 1 / 1 ; 0 mauvaise action partout sauf sherpa seul.
-  Décision attendue des enregistrements de Tof (sa voix, sa télé).
+- ÉCOUTE AMÉLIORÉE (Tof, 06/12/2026 : « Vosk a ses limites », voix cassée, soufflée, graves — « une plaie pour le
+  tts ») : `backend/sherpa.py` — sherpa-onnx 2.0.3 (k2-fsa, Apache-2.0 ; les deux paquets PyPI décompressés sans pip,
+  `WHEELS` x86_64 / aarch64) + modèle français KROKO (Banafo, communauté, CC-BY-SA ; HF csukuangfj/…-fr-kroko-2025-08-06,
+  révision figée, 70 Mo) dans ~/.local/share/mentor/sherpa, empreintes FIGÉES, installés depuis Préférences →
+  Écoute (`app.install_sherpa`, l'écoute redémarre), fonctionnalité `sherpa` (deux interrupteurs reliés :
+  `PreferencesWindow._feature`). Troisième entorse, même principe que Vosk / Piper. Crédits : À propos, README,
+  debian/copyright. MESURES : outil `python3 -m mentor.compare` (11 phrases de Tof, son micro, sa télé — gardées
+  hors dépôt) : Mentor actuel 6/9 commandes, hybride 9/9 ; modèle sherpa 2023 seul : « éteins » → « est à »,
+  « SM2 » → « infemme deux », hotwords sans effet ; KROKO (2025) : « sm2 », « salle de bain », « chaperon rouge »
+  justes, deux fois plus léger. Banc télé (Piper + fausse télé) : Vosk 10 / 6 / 0 / 0 (sans, -12, -6, 0 dB),
+  hybride Kroko 10 / 6 / 6 / 3, 0 mauvaise action (une question sans action à -6 dB).
+  HYBRIDE (`Listener(sherpa=True)`, `engine` = « sherpa ») : sherpa transcrit TOUT (`sherpa.Stream` : fins de phrase
+  1 s de silence, 12 s au plus ; mots datés d'après les morceaux du modèle et `start_time`) et remplace l'écouteur
+  « mentor » de Vosk + sa relecture libre ; « Mentor » repéré par `backend/wakeword.py` (texte normalisé : Kroko
+  ponctue, « l’ » typographique ; forme SÛRE `ALIKES` → réveil même seul ; forme PROCHE — à une lettre, `WEAK`
+  « montor », « lentor », « monteur », ou « mon torse » — seulement avec une commande derrière,
+  `commands.looks_like_command` ; déterminant devant = un nom). La commande = la GRAMMAIRE de Vosk (« mentor »
+  compris), coupée après le « mentor » de Vosk le plus proche (sherpa date ses mots en retard : le verbe était perdu),
+  `_cmd.final()` forcé (horloges de Vosk continues), contrôlée sur la transcription de sherpa (événement « verify »).
+  « Mentor » puis pause (vu chez Tof) : sherpa finit sa phrase sur « Mentor » → attente de la suivante (wake), jamais
+  la grammaire coupée au milieu. Télé sans silence : phrase close `SH_COMMAND_S` (5 s) après « Mentor ». Bulle
+  « Mentor » dès la phrase en cours (`result()` toutes les 0,3 s). Sans sherpa (pas installé, processeur sans paquet,
+  chargement raté) : Vosk seul, comme avant. `commands.parse_first` durci au passage : un deuxième verbe arrête même
+  une commande pas finie (« mets le salon à [télé] allume le »), rien de complet = le début seulement, un AUTRE
+  appareil arrête (« … cent tv dans la cuisine ») sauf précision (`_refines` : « lampe » → « lampe deux »).
+  Testé : `test_wakeword`, `SherpaRecognitionTest` (toutes les phrases réelles de `RealRecognitionTest` avec sherpa,
+  + pause après « Mentor »), étape `preferences` d'ui_smoke. Outil `mentor.compare` gardé (diagnostic).
 - `ui/window.py` : page d'installation (journal, progression) ; page principale : icône, état, niveau du micro,
   essai au clavier, dernières commandes, exemples tirés des appareils (`examples`), noms inaudibles ; bandeau
   « Euryclée n'est pas lancée ». `ui/preferences.py` : Général (style, langue, démarrage), Écoute (micro, mot
@@ -285,5 +303,6 @@ de 512 caractères. Paquet vérifié ici : dpkg-buildpackage, lintian sans remar
    seul bon article dans la grammaire ; avec Euryclée 0.8.3 (impulse_outlets dans Describe).
    FAIT et publié en 0.7.0 (validé par Tof : « précis et ça me plaît ») : voix courte (OK / D'accord), « quel accès
    est ouvert ? », plusieurs pièces pour l'aspirateur.
+   EN COURS : écoute améliorée (sherpa-onnx + Kroko), à essayer chez Tof.
 3. Plus tard (idées) : commandes en anglais et en allemand (modèles Vosk
    small-en / small-de + règles), autres cibles (Ithaca, Nausicaa par MPRIS).

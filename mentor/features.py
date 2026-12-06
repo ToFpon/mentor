@@ -31,6 +31,10 @@ FEATURES = [
     Feature("sounds", tr("Sons"),
             tr("Un son quand Mentor vous entend dire « Mentor », puis quand la commande est faite (ou ratée)"),
             "audio-volume-high-symbolic", available=_sounds_present, missing="sound-theme-freedesktop"),
+    Feature("sherpa", tr("Écoute améliorée"),
+            tr("sherpa-onnx et le modèle français Kroko repèrent « Mentor » et contrôlent chaque commande : bien "
+               "meilleurs avec une voix grave, cassée ou soufflée, et avec la télé (à installer dans Écoute)"),
+            "audio-input-microphone-symbolic"),
     Feature("voice", tr("Réponse à voix haute"),
             tr("Mentor dit ce qu'il a fait, ou pourquoi ça n'a pas marché, avec la voix française « siwis » "
                "(Piper, à installer dans Écoute) ; espeak-ng en attendant"),

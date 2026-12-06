@@ -56,6 +56,7 @@ BYTES_S = RATE * 2
 # Ce que le décodeur libre peut écrire pour « Mentor » (le petit modèle préfère souvent « menteur »)
 WAKE_ALIKES = {"mentor", "mentors", "menteur", "menteurs", "mentore", "m'entends", "m'entend", "mentorat"}
 PAUSE_BEFORE_S = 0.35
+SH_COMMAND_S = 5.0                       # « Mentor » sans fin de phrase (télé) : phrase close 5 s après
 TOR_PARTS = {"tort", "torts", "tord", "tor", "thor", "tore"}
 MEN_ENDS = ("ment", "mant", "men", "man", "sent", "sant", "rent")
 ALTERNATIVES = int(os.environ.get("MENTOR_ALTERNATIVES", "5"))     # hypothèses relues pour confirmer « mentor »
@@ -93,7 +94,7 @@ def _words_text(words) -> str:
 
 class Listener:
     def __init__(self, model_path: str, on_event: Callable[[str, object], None], lib_path: Optional[str] = None,
-                 threshold: float = 0.3, follow_s: float = 6.0, first_word: bool = False):
+                 threshold: float = 0.3, follow_s: float = 6.0, first_word: bool = False, sherpa: bool = False):
         self.model_path, self.lib_path = model_path, lib_path
         self.on_event = on_event
         self.threshold = threshold
@@ -130,6 +131,12 @@ class Listener:
         self._cmd = None
         self._wake = None
         self._free = None                       # décodeur libre (vérification de « mentor »)
+        # ÉCOUTE AMÉLIORÉE (sherpa-onnx, `backend/sherpa.py`) : remplace l'écouteur « mentor » de Vosk et sa relecture
+        self.use_sherpa = sherpa
+        self.engine = "vosk"                    # « sherpa » une fois chargé (diagnostic, fenêtre)
+        self._sh = None
+        self._sh_wake: Optional[float] = None   # fin de « Mentor » vu dans la phrase en cours (horloge commune)
+        self._sh_peek = 0.0
         self._alt_alike = None
         self._model = None
         self.dropped = 0
@@ -175,11 +182,21 @@ class Listener:
         try:
             model = Vosk(self.lib_path).model(self.model_path)
             self._model = model
-            self._wake = model.recognizer([commands.WAKE])
-            self._free = model.recognizer(None, ALTERNATIVES)
-            self._free.accept(bytes(BYTES_S))            # premier décodage lent (0,4 s) : fait d'avance
-            self._free.final()
-            self._free.reset()
+            if self.use_sherpa:
+                try:
+                    from . import sherpa
+                    self._sh = sherpa.Stream(sherpa.recognizer(), self._t)
+                    self.engine = "sherpa"
+                    debug("écoute améliorée : sherpa-onnx (Kroko) + grammaire de Vosk")
+                except Exception as e:                   # noqa: BLE001 — repli sur Vosk seul, jamais muet
+                    debug(f"sherpa-onnx indisponible ({e!r}) : Vosk seul")
+                    self._sh = None
+            if self._sh is None:
+                self._wake = model.recognizer([commands.WAKE])
+                self._free = model.recognizer(None, ALTERNATIVES)
+                self._free.accept(bytes(BYTES_S))        # premier décodage lent (0,4 s) : fait d'avance
+                self._free.final()
+                self._free.reset()
         except VoskError as e:
             self.on_event("error", str(e))
             return
@@ -209,6 +226,8 @@ class Listener:
                 if self._awake_until and time.monotonic() > self._awake_until:
                     self._sleep()
                 if pcm is None or self._cmd is None:
+                    if self._sh is not None and self._sh_wake is not None and self._cmd is not None and pcm is None:
+                        self._sh_force()                     # plus de son : la phrase en cours est finie
                     if self._wake_end is not None and self._cmd is not None:
                         self._resolve(self._t, force=True)   # plus de son (micro coupé, fin d'un fichier)
                     self._busy = False
@@ -221,8 +240,10 @@ class Listener:
                 self._busy = not self._q.empty()
             if self._cmd is not None:
                 self._cmd.free()
-            self._wake.free()
-            self._free.free()
+            if self._wake is not None:
+                self._wake.free()
+            if self._free is not None:
+                self._free.free()
         finally:
             model.free()
 
@@ -236,14 +257,102 @@ class Listener:
         del self._utt[:-KEEP_S * BYTES_S]
         self._hist += pcm
         del self._hist[:-KEEP_S * BYTES_S]
-        if self._wake.accept(pcm):
+        if self._sh is None and self._wake.accept(pcm):
             self._wake_result(*self._wake.result())
         if self._cmd.accept(pcm):
             text, words = self._cmd.result()
             self._results.append([(w, c, s + self._cmd_t0, e + self._cmd_t0) for w, c, s, e in words])
             del self._results[:-10]
             self._cmd_count += 1
+        if self._sh is not None:
+            self._sherpa_chunk(pcm)
+            return
         self._resolve(now)
+
+    # ------------------------------------------------ écoute améliorée (sherpa-onnx + grammaire de Vosk)
+    def _sherpa_chunk(self, pcm: bytes):
+        """sherpa transcrit tout, librement ; une phrase finie (silence, ou 12 s) qui contient « Mentor » →
+        la commande = les mots de la GRAMMAIRE de Vosk dits après « Mentor », contrôlés sur la transcription de
+        sherpa (`verify`). « Mentor » vu dans la phrase en cours : bulle tout de suite, et la phrase est close 5 s
+        plus tard si elle ne finit pas (une télé ne laisse jamais de silence)."""
+        from . import wakeword
+        for text, words in self._sh.feed(pcm):
+            self._sh_utterance(text, words)
+        if self._t - self._sh_peek >= 0.3:
+            self._sh_peek = self._t
+            text, words = self._sh.result()
+            hit = wakeword.find([w for w, *_r in words]) if words else None
+            if hit is not None and self._sh_wake is None:
+                self._sh_wake = words[hit[1] - 1][2]
+                if hit[2]:
+                    self.on_event("mentor", 1.0)         # bulle : « Mentor » entendu, la commande suit
+            if self._sh_wake is not None and self._t - self._sh_wake > SH_COMMAND_S:
+                self._sh_force()
+
+    def _sh_force(self):
+        text, words = self._sh.result()
+        self._sh.rec.reset(self._sh.s)
+        self._sh_utterance(text, words)
+
+    def _sh_utterance(self, text: str, words: list):
+        from . import wakeword
+        self._sh_wake = None
+        ws = [w for w, *_r in words]
+        hit = wakeword.find(ws)
+        if DEBUG:
+            debug("sherpa :", text or "—", f"| crête du micro {self._utt_peak:.4f}")
+            if self._utt:
+                save_wav(debug_wav(), bytes(self._utt))
+        self._utt = bytearray()
+        self._utt_peak = 0.0
+        if hit is None:
+            if self.awake and words:                     # « Mentor… » (pause) « allume la cuisine »
+                self._sh_command(self._awake_from - 0.1, words, sure=True, alone=False)
+            return
+        start, end, sure = hit
+        if end == len(words):
+            # « Mentor » puis une pause (vu chez Tof : « Mentor… quelle température… ») : sherpa a fini sa phrase sur
+            # « Mentor », la grammaire de Vosk est encore au milieu de la suite — on attend la phrase suivante
+            if sure:
+                self.on_event("heard", (commands.WAKE, 1.0))
+                self._awake_from = words[end - 1][2]
+                self._awake_until = time.monotonic() + self.follow_s
+                self.on_event("wake", None)
+            return
+        self._sh_command(words[start][1], words[end:], sure, wake_at=True)
+
+    def _sh_command(self, t_from: float, sh_words: list, sure: bool, alone: bool = True, wake_at: bool = False):
+        """Mots de la grammaire de Vosk dits après « Mentor » (sa phrase en cours est close de force). `wake_at` :
+        `t_from` est le DÉBUT de « Mentor » selon sherpa, qui date ses mots un peu en retard — la commande commence
+        après le « mentor » de Vosk le plus proche (il est dans sa grammaire) ; sinon 0,5 s après."""
+        text, last = self._cmd.final()
+        if last:
+            self._results.append([(w, c, s + self._cmd_t0, e + self._cmd_t0) for w, c, s, e in last])
+        flat = [x for words in self._results for x in words]
+        if wake_at:
+            near = [x for x in flat if x[0] == commands.WAKE and abs(x[2] - t_from) < 1.2]
+            t_from = min(near, key=lambda x: abs(x[2] - t_from))[3] if near else t_from + 0.5
+        after = [x for x in flat if x[2] >= t_from - 0.05]
+        tokens = [w for w, *_r in after if w not in ("[unk]", commands.WAKE)]
+        if tokens and not sure and not commands.looks_like_command(tokens):
+            debug("forme proche de « Mentor » sans commande derrière : ignorée —", " ".join(tokens))
+            self._results.clear()
+            return
+        heard = [w for w, *_r in sh_words]
+        debug("commande :", _words_text(after) or "—", "| sherpa :", " ".join(heard) or "—")
+        self._results.clear()
+        if tokens:
+            self._awake_until = 0.0
+            self.on_event("heard", (" ".join([commands.WAKE] + tokens), 1.0))
+            self.on_event("verify", heard)
+            self.on_event("command", " ".join(tokens))
+        elif sure and alone:                             # « Mentor » seul : la commande arrive ensuite
+            self.on_event("heard", (commands.WAKE, 1.0))
+            self._awake_from = self._t
+            self._awake_until = time.monotonic() + self.follow_s
+            self.on_event("wake", None)
+        elif sure:
+            debug("rien de la grammaire après « Mentor »")
 
     def _wake_result(self, text: str, words: list):
         hits = [(c, e + self._wake_t0) for w, c, _s, e in words if w == commands.WAKE]

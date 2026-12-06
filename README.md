@@ -28,6 +28,10 @@ recognised on your computer with [Vosk](https://alphacephei.com/vosk/): nothing 
   with the natural French voice "siwis" of [Piper](https://github.com/rhasspy/piper), offline. Install it from
   Preferences → Listening (89 MB, checksums verified); espeak-ng's robotic voice until then. Always, or only when
   something fails; its own volume. Listening is paused while it speaks: Mentor never hears itself.
+- **Enhanced listening** (recommended): [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) with the French
+  [Kroko](https://huggingface.co/Banafo/Kroko-ASR) model spots "Mentor" and double-checks every command; much better
+  with a deep, husky or breathy voice and with the TV on, never another action. Install it from Preferences →
+  Listening (87 MB, checksums verified); Vosk alone until then.
 - Recent commands with what was heard and what was done, examples made from your devices, a field to type a command,
   wake-word strictness, microphone choice, sounds and notifications.
 
@@ -48,7 +52,8 @@ From the sources: `bin/mentor` (needs python3-gi, GTK 4.14, libadwaita 1.5, GStr
 
 ## License
 
-GPL-3.0-or-later. Vosk (Alpha Cephei): Apache-2.0, downloaded separately. Piper (Michael Hansen): MIT, downloaded
+GPL-3.0-or-later. Vosk (Alpha Cephei): Apache-2.0, downloaded separately. sherpa-onnx (k2-fsa): Apache-2.0, and
+the Kroko French model (Banafo): CC-BY-SA, downloaded separately. Piper (Michael Hansen): MIT, downloaded
 separately; voice "siwis" trained on the SIWIS French Speech Synthesis Database (University of Edinburgh),
 CC-BY 4.0.
 
@@ -88,6 +93,10 @@ Internet.
   installer depuis Préférences → Écoute (89 Mo, empreintes vérifiées) ; la voix robotique d'espeak-ng en attendant.
   Toujours, ou seulement quand ça rate ; son propre volume. L'écoute est coupée pendant qu'il parle : Mentor ne
   s'entend jamais lui-même.
+- **Écoute améliorée** (conseillée) : [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) avec le modèle français
+  [Kroko](https://huggingface.co/Banafo/Kroko-ASR) repère « Mentor » et contrôle chaque commande ; bien meilleure avec
+  une voix grave, cassée ou soufflée et avec la télé, jamais une autre action. À installer depuis Préférences →
+  Écoute (87 Mo, empreintes vérifiées) ; Vosk seul en attendant.
 - Dernières commandes avec ce qui a été entendu et fait, exemples faits avec vos appareils, champ pour taper une
   commande, sévérité du mot d'activation, choix du micro, sons et notifications.
 
@@ -100,6 +109,7 @@ sudo add-apt-repository ppa:nourpon/mentor
 sudo apt update && sudo apt install mentor
 ```
 
-Licence : GPL-3.0 ou plus récente. Vosk (Alpha Cephei) : Apache-2.0, téléchargé à part. Piper (Michael Hansen) :
+Licence : GPL-3.0 ou plus récente. Vosk (Alpha Cephei) : Apache-2.0, téléchargé à part. sherpa-onnx (k2-fsa) :
+Apache-2.0, et le modèle français Kroko (Banafo) : CC-BY-SA, téléchargés à part. Piper (Michael Hansen) :
 MIT, téléchargé à part ; voix « siwis » entraînée sur la SIWIS French Speech Synthesis Database (université
 d'Édimbourg), CC-BY 4.0.

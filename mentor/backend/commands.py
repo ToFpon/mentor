@@ -521,9 +521,12 @@ def parse_first(text: str, catalog: "Catalog") -> Command:
     tokens = [w for w in text.split() if w != "[unk]"]
     best: Optional[Command] = None
     used: list = []
+    verbs = ON | OFF | SET | VAC_START | VAC_STOP | VAC_DOCK | SCENE_VERBS
     for k in range(1, len(tokens) + 1):
         w = base(tokens[k - 1].lower())
-        if best is not None and w in NEW_CLAUSE:
+        # un deuxième verbe ouvre une autre phrase, même si la première attendait encore sa fin (vu au banc : « mets
+        # le salon à [télé :] allume le » allumait le salon)
+        if w in NEW_CLAUSE and (best is not None or any(u in verbs for u in used)):
             break
         used.append(w)
         try:
@@ -532,12 +535,21 @@ def parse_first(text: str, catalog: "Catalog") -> Command:
             continue                                     # « aspirateur dans la » … « cuisine » : la suite précise
         if best is not None and cmd.action == "question" and best.action != "question":
             break
+        if best is not None and cmd.target != best.target and not _refines(best, cmd):
+            break                                        # un AUTRE appareil (la télé : « … cent tv dans la cuisine »)
         best = cmd
     if best is None:
-        return parse(text, catalog)
+        return parse(" ".join(tokens[:len(used)]), catalog)       # rien de complet AVANT le deuxième verbe
     if best.action == "vacuum" and best.names == ["start"] and set(used) & {"dans", "pièce", "pièces"}:
         raise NotUnderstood("unknown")                   # une pièce demandée mais pas comprise : pas TOUT le ménage
     return best
+
+
+def _refines(old: Command, new: Command) -> bool:
+    """« lampe » → « lampe deux » : le nouveau nom contient l'ancien (même action)."""
+    a = set(fold(old.label or "").split())
+    b = set(fold(new.label or "").split())
+    return old.action == new.action and bool(a) and a <= b
 
 
 ON_STEMS = ("allum", "rallum", "activ", "demarr", "ouvr")
@@ -602,3 +614,13 @@ def confirmed(cmd: Command, heard: list[str], catalog: "Catalog") -> bool:
     if not words:
         return True
     return any(_stem_match(h, w) for h in said for w in words)
+
+
+def looks_like_command(tokens: list[str]) -> bool:
+    """Une vraie commande ou question (un verbe, « scène », « aspirateur », un mot de question) et autre chose que des
+    mots de liaison : pour une forme PROCHE de « Mentor » (« mon tort… »), qui ne réveille pas sans elle."""
+    said = [base(w.lower()) for w in tokens]
+    # questions : leurs vrais débuts seulement (« c'est », « est » viennent de n'importe quelle conversation)
+    asks = {"quelle", "quel", "quelles", "quels", "combien", "est-ce", "qu'est-ce"}
+    keys = ON | OFF | SET | VAC_START | VAC_STOP | VAC_DOCK | SCENE_VERBS | SCENE | VACUUM | asks
+    return any(w in keys for w in said) and any(w not in LINKS and w not in keys for w in said)

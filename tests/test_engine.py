@@ -22,6 +22,9 @@ sys.path.insert(0, HERE)
 import voices  # noqa: E402  (avant le changement de XDG_DATA_HOME : la voix est dans le vrai dossier)
 TMP = tempfile.mkdtemp(prefix="mentor-test-")
 REAL_DATA = os.path.join(os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share"), "mentor")
+# écoute améliorée : sherpa-onnx et Kroko pris dans le VRAI dossier de Mentor (installés par les Préférences)
+os.environ.setdefault("MENTOR_SHERPA_PY", os.path.join(REAL_DATA, "sherpa", "py"))
+os.environ.setdefault("MENTOR_SHERPA_MODEL", os.path.join(REAL_DATA, "sherpa", "kroko-fr-2025-08-06"))
 os.environ["XDG_DATA_HOME"] = os.path.join(TMP, "data")
 
 import gi  # noqa: E402
@@ -171,13 +174,15 @@ def speech(text: str) -> bytes:
 
 @unittest.skipUnless(_real_paths()[0], "Vosk, le modèle français ou la voix Piper absents")
 class RealRecognitionTest(unittest.TestCase):
+    SHERPA = False                                       # écoute améliorée : la sous-classe en bas
     @classmethod
     def setUpClass(cls):
         lib, model = _real_paths()
         cls.lexicon = vosk.model_words(model)
         cls.cat = commands.Catalog.from_describe(DESCRIBE, cls.lexicon)
         cls.events = []
-        cls.lis = Listener(model, lambda k, d: cls.events.append((k, d)), lib_path=lib, first_word=False)
+        cls.lis = Listener(model, lambda k, d: cls.events.append((k, d)), lib_path=lib, first_word=False,
+                           sherpa=cls.SHERPA)
         cls.lis.set_grammar(commands.grammar(cls.cat))
         cls.lis.start()
         end = time.monotonic() + 30
@@ -367,6 +372,35 @@ class RealRecognitionTest(unittest.TestCase):
         ev = self.say("Mentor, allume le chevet")
         heard = [d for k, d in ev if k == "heard"]
         self.assertTrue(heard and "chevet" in heard[0][0] and heard[0][1] is not None, ev)
+
+
+def _sherpa_ok() -> bool:
+    from mentor.backend import sherpa
+    return bool(_real_paths()[0]) and sherpa.installed()
+
+
+@unittest.skipUnless(_sherpa_ok(), "écoute améliorée (sherpa-onnx + Kroko) pas installée")
+class SherpaRecognitionTest(RealRecognitionTest):
+    """Les MÊMES phrases avec l'écoute améliorée : sherpa-onnx repère « Mentor » et contrôle, Vosk lit la commande."""
+    SHERPA = True
+
+    def test_engine_is_sherpa(self):
+        self.assertEqual(self.lis.engine, "sherpa")
+
+    def test_pause_after_mentor(self):
+        """Vu chez Tof : « Mentor… » (pause) « quelle température… » — sherpa finit sa phrase sur « Mentor »."""
+        ev = self.say("Mentor")
+        self.assertIn("wake", [k for k, _d in ev], ev)
+        c = self.command("quelle température dans la chambre")
+        self.assertEqual(c.action, "question")
+
+    @unittest.skip("seconde lecture : écouteur Vosk seulement")
+    def test_second_reading(self):
+        pass
+
+    @unittest.skip("« début de phrase » (Strict) : écouteur Vosk seulement")
+    def test_strict_needs_start_of_phrase(self):
+        pass
 
 
 if __name__ == "__main__":

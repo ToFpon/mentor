@@ -89,6 +89,7 @@ class PreferencesWindow(Adw.PreferencesWindow):
                "lettres (fonctionnalité « Orbe ou bulle d'écoute »)"))
         g.add(self.display_row)
         page.add(g)
+        page.add(self._sherpa())
         page.add(self._voice())
         eng = Adw.PreferencesGroup(title=tr("Moteur de reconnaissance"),
                                    description=tr("Vosk {v} et le petit modèle français : tout se passe sur cet "
@@ -99,12 +100,56 @@ class PreferencesWindow(Adw.PreferencesWindow):
         page.add(eng)
         return page
 
+    def _sherpa(self) -> Adw.PreferencesGroup:
+        """Écoute améliorée (Tof, décembre 2026) : sherpa-onnx + Kroko, installés ici à la demande."""
+        from ..backend import sherpa
+        g = Adw.PreferencesGroup(title=tr("Écoute améliorée"),
+                                 description=tr("Mesuré sur une vraie voix et avec une télé : « Mentor » et vos "
+                                                "commandes bien mieux compris, jamais une autre action"))
+        self.sherpa_switch = Adw.SwitchRow(title=tr("Utiliser l'écoute améliorée"), active=features.enabled("sherpa"))
+        self.sherpa_switch.connect("notify::active", lambda r, *_: self._feature("sherpa", r.get_active()))
+        g.add(self.sherpa_switch)
+        self.sherpa_row = Adw.ActionRow(title=tr("sherpa-onnx et le modèle français Kroko"))
+        self.sherpa_row.set_use_markup(False)
+        self.sherpa_install = Gtk.Button(label=tr("Installer"), valign=Gtk.Align.CENTER,
+                                         css_classes=["suggested-action"])
+        self.sherpa_install.connect("clicked", self._install_sherpa)
+        self.sherpa_row.add_suffix(self.sherpa_install)
+        g.add(self.sherpa_row)
+        self._sync_sherpa()
+        if not sherpa.supported():
+            self.sherpa_install.set_sensitive(False)
+        return g
+
+    def _sync_sherpa(self, status: str = ""):
+        from ..backend import sherpa
+        done = sherpa.installed()
+        if status:
+            sub = status
+        elif done:
+            sub = tr("Installée (sherpa-onnx {v}) : tout se passe sur cet ordinateur").format(v=sherpa.VERSION)
+        else:
+            sub = tr("Pas installée ({mb} Mo) : Mentor écoute avec Vosk seul").format(mb=sherpa.SIZE_MB)
+        self.sherpa_row.set_subtitle(sub)
+        self.sherpa_install.set_visible(not done)
+
+    def _install_sherpa(self, _b):
+        self.sherpa_install.set_sensitive(False)
+
+        def progress(f):
+            self._sync_sherpa(tr("Téléchargement… {pct} %").format(pct=int(f * 100)))
+
+        def done(err):
+            self.sherpa_install.set_sensitive(True)
+            self._sync_sherpa(tr("Échec : {0}").format(err) if err else "")
+        self._app().install_sherpa(lambda s: None, progress, done)
+
     def _voice(self) -> Adw.PreferencesGroup:
         """Réponse à voix haute (demande de Tof) : Piper + la voix « siwis », installés ici à la demande."""
         from ..backend import voice
         g = Adw.PreferencesGroup(title=tr("Voix"))
         self.voice_switch = Adw.SwitchRow(title=tr("Répondre à voix haute"), active=features.enabled("voice"))
-        self.voice_switch.connect("notify::active", lambda r, *_: features.set_enabled("voice", r.get_active()))
+        self.voice_switch.connect("notify::active", lambda r, *_: self._feature("voice", r.get_active()))
         g.add(self.voice_switch)
         self.voice_mode_row = _choice(tr("Quand"), "voice_mode", [tr("Toujours"), tr("Seulement quand ça rate")],
                                       ["always", "errors"])
@@ -134,6 +179,14 @@ class PreferencesWindow(Adw.PreferencesWindow):
         if not voice.supported():
             self.voice_install.set_sensitive(False)
         return g
+
+    def _feature(self, fid: str, on: bool):
+        """Une fonctionnalité qui a deux interrupteurs (Écoute et Fonctionnalités) : les deux restent d'accord."""
+        if features.enabled(fid) != on:
+            features.set_enabled(fid, on)
+        for row in (getattr(self, f"{fid}_switch", None), getattr(self, "feature_rows", {}).get(fid)):
+            if row is not None and row.get_active() != on:
+                row.set_active(on)
 
     @staticmethod
     def _app():
@@ -179,7 +232,7 @@ class PreferencesWindow(Adw.PreferencesWindow):
                 row.set_active(False)
                 row.set_subtitle(f.description + "\n⚠ " + f.missing)
                 row.set_sensitive(False)
-            row.connect("notify::active", lambda r, *_, fid=f.id: features.set_enabled(fid, r.get_active()))
+            row.connect("notify::active", lambda r, *_, fid=f.id: self._feature(fid, r.get_active()))
             self.feature_rows[f.id] = row
             group.add(row)
         page.add(group)

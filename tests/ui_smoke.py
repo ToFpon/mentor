@@ -452,6 +452,18 @@ def preferences(win):
     yield Wait(0.1)
     check(settings["sensitivity"] == "strict" and (app.listener is None or app.listener.threshold == 0.55),
           "sensibilité « Strict » appliquée tout de suite")
+    # écoute améliorée : pas installée dans cette session jetable → Vosk seul, bouton « Installer » ; ses deux
+    # interrupteurs (Écoute, Fonctionnalités) restent d'accord
+    check(p.sherpa_install.get_visible() and "Vosk" in (p.sherpa_row.get_subtitle() or ""),
+          f"écoute améliorée proposée à l'installation ({p.sherpa_row.get_subtitle()})")
+    check(app.listener is None or app.listener.engine == "vosk", "sans elle : Vosk seul")
+    p.sherpa_switch.set_active(False)
+    yield Wait(0.2)
+    check(not p.feature_rows["sherpa"].get_active() and not features.enabled("sherpa"),
+          "interrupteur coupé : celui des Fonctionnalités suit")
+    p.feature_rows["sherpa"].set_active(True)
+    yield Wait(0.2)
+    check(p.sherpa_switch.get_active() and features.enabled("sherpa"), "et dans l'autre sens")
     p.close()
     app.activate_action("about", None)
     yield Wait(0.4)

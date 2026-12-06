@@ -280,6 +280,10 @@ class NoisyRoomTest(unittest.TestCase):
         self.assertEqual((cmd.action, cmd.value), ("brightness", 50))
         cmd = p("aspirateur dans la cuisine et la salle de bain")
         self.assertEqual(cmd.names, ["Cuisine", "Salle de bain"])
+        with self.assertRaises(c.NotUnderstood):                 # le nombre manquait : pas le verbe de la télé
+            p("mets le salon à allume le")
+        cmd = p("mets le salon à cinquante pour cent tv dans la cuisine chevet entrée")   # vu au banc, télé
+        self.assertEqual((cmd.action, cmd.target, cmd.value), ("brightness", "l1", 50))
         cmd = p("quelle température dans la chambre active")
         self.assertEqual(cmd.action, "question")
         with self.assertRaises(c.NotUnderstood):                 # une pièce demandée, pas comprise : pas TOUT
