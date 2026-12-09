@@ -480,7 +480,7 @@ class MentorApp(Adw.Application):
         return eur
 
     def _vacuum_client(self):
-        """Éole si elle est là ou installée, sinon Euryclée (avant 0.11, l'aspirateur y était)."""
+        """Éole si elle est là ou installée, sinon Euryclée (avant sa 1.0.0, l'aspirateur y était)."""
         if self.eole is not None and (self.eole.present or self.eole.can_launch()):
             return self.eole
         return self.euryclee

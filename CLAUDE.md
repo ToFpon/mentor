@@ -160,7 +160,7 @@ l'aspirateur PAR Éole (ToFpon/eole, depuis décembre 2026), jamais directement.
   Vacuum, VacuumRooms). `app.merged_describe` : appareils / scènes d'Euryclée + aspirateurs d'Éole (ceux d'une
   ancienne Euryclée si Éole n'en a pas), chaque description gardée à part (`_described`). Commandes « vacuum » /
   « rooms » (`VACUUM_ACTIONS`) → `_vacuum_client` : Éole si présente ou installée (lancée, commande gardée 15 s,
-  `_pending` porte le service attendu), sinon Euryclée (avant sa 0.11). Phrase pas comprise alors qu'Éole est
+  `_pending` porte le service attendu), sinon Euryclée (avant sa 1.0.0). Phrase pas comprise alors qu'Éole est
   installée mais jamais décrite → Éole lancée d'abord (ses pièces manquaient à la grammaire). Testé :
   `test_vacuum_goes_to_eole`, `aspirateur_dans_eole` d'ui_smoke (`fake_euryclee.py --eole`).
 - `app.py` : moteur (lexique lu dans un fil, Listener, micro démarré à « ready » ; micro absent / PipeWire pas encore
