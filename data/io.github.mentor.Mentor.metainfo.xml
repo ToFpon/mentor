@@ -69,6 +69,13 @@
   </requires>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.9.2" date="2026-12-09">
+      <description>
+        <ul>
+          <li>The robot vacuum is now driven through Éole, its new application (started in the background when needed); without Éole, Euryclée is used as before</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.9.1" date="2026-12-06">
       <description>
         <ul>

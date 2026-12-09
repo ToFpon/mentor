@@ -344,5 +344,6 @@ de 512 caractères. Paquet vérifié ici : dpkg-buildpackage, lintian sans remar
    FAIT et publié en 0.9.0 (Tof : « Athéna et Lola se tirent la bourre, ça match plus souvent sur Athéna », même
    avec une télé un peu forte ; les trois mots gardés pour qu'il trouve son confort) : mot d'activation au choix.
    FAIT et publié en 0.9.1 (validé par Tof) : textes qui citent le mot d'activation suivis partout.
+   FAIT et publié en 0.9.2 (avec Éole 1.0.0 et Euryclée 1.0.0) : l'aspirateur commandé par Éole.
 3. Plus tard (idées) : commandes en anglais et en allemand (modèles Vosk
    small-en / small-de + règles), autres cibles (Ithaca, Nausicaa par MPRIS).

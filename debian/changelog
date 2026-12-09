@@ -1,3 +1,11 @@
+mentor (0.9.2~noble1) noble; urgency=medium
+
+  * L'aspirateur se commande par Éole, sa nouvelle application : pièces
+    lues dans Éole, commandes envoyées à Éole, lancée en arrière-plan si
+    besoin. Sans Éole, Euryclée reste utilisée comme avant.
+
+ -- Tof <nourpon@gmail.com>  Wed, 09 Dec 2026 18:54:03 +0000
+
 mentor (0.9.1~noble1) noble; urgency=medium
 
   * Les textes qui citent le mot d'activation (essai au clavier,
