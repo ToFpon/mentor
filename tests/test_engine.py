@@ -145,6 +145,30 @@ class EurycleeClientTest(unittest.TestCase):
             ("RunScene", ("sc1",))])
 
 
+    def test_vacuum_goes_to_eole(self):
+        """L'aspirateur est passé dans Éole : ses commandes vont au client d'Éole, mêmes méthodes."""
+        from fake_euryclee import FakeEole
+        from mentor.backend.euryclee import Eole
+        conn = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+        fake = FakeEole(conn)
+        self.addCleanup(fake.close)
+        client = Eole(conn)
+        self.addCleanup(client.close)
+        self.assertTrue(run_until(lambda: client.present))
+        got = []
+        client.describe(lambda d, err: got.append(d))
+        self.assertTrue(run_until(lambda: got))
+        self.assertEqual(set(got[0]), {"vacuums"})
+        merged = dict(DESCRIBE, vacuums=got[0]["vacuums"])
+        cat = commands.Catalog.from_describe(merged)
+        results = []
+        for text in ("aspirateur dans la cuisine", "aspirateur rentre"):
+            client.execute(commands.parse(text, cat), lambda ok, msg: results.append(ok))
+        self.assertTrue(run_until(lambda: len(results) == 2))
+        self.assertEqual([c for c in fake.calls if not c[0].endswith("Describe")],
+                         [("Eole.VacuumRooms", ("v1", ["Cuisine"])), ("Eole.Vacuum", ("v1", "dock"))])
+
+
 def _real_paths():
     lib = os.environ.get("MENTOR_VOSK_LIB") or os.path.join(REAL_DATA, "vosk", "libvosk.so")
     model = os.environ.get("MENTOR_VOSK_MODEL") or os.path.join(REAL_DATA, "models", vosk.MODELS["fr"][0])

@@ -1,7 +1,8 @@
 # Mentor
 
 An offline voice assistant for the home, on GNOME, in GTK4 / libadwaita: say “Mentor”, then a short command, and
-[Euryclée](https://github.com/ToFpon/tuya-dash) does it — lights, plugs, the Xiaomi robot vacuum, scenes. Speech is
+[Euryclée](https://github.com/ToFpon/tuya-dash) does it — lights, plugs, scenes — or
+[Éole](https://github.com/ToFpon/eole) for the Xiaomi robot vacuum. Speech is
 recognised on your computer with [Vosk](https://alphacephei.com/vosk/): nothing is sent to the Internet.
 
 ![Mentor](docs/captures/sombre.png)
@@ -9,14 +10,14 @@ recognised on your computer with [Vosk](https://alphacephei.com/vosk/): nothing 
 - **Wake word “Mentor”**, then the command, in one breath or after the chime. Commands are in **French** for now:
   “Mentor, allume le chevet”, “mets le salon à cinquante pour cent”, “éteins toutes les lumières”, “aspirateur dans
   la cuisine”, “aspirateur, rentre à la base”, “scène bonne nuit”.
-- **Made from your own devices**: Mentor reads the devices, the vacuum's rooms and the scenes from Euryclée, and only
+- **Made from your own devices**: Mentor reads the devices and scenes from Euryclée and the vacuum's rooms from Éole, and only
   listens for those words — accurate, and deaf to the TV and conversations. Part of a name is enough when it is clear
   (“le salon” for “Plafonnier salon”). “Éteins tout” means the lights only, never the plugs.
 - **Names it cannot hear** (a word missing from the French model) are listed, to rename them in Euryclée.
 - **Private**: Vosk and its small French model (48 MB) are downloaded once from their official sites, checksums
   verified, into `~/.local/share/mentor`.
 - **In the background**: an icon in the top bar (microphone off / on, show, quit), started when you log in; closing
-  the window only hides it. Euryclée is started in the background when a command needs it.
+  the window only hides it. Euryclée (or Éole) is started in the background when a command needs it.
 - **Listening orb** (can be switched off): a glowing orb at the bottom right of the screen while Mentor is in the
   background. Ribbons of light drift in it at rest, come alive with your voice when you say "Mentor", and the orb
   turns green when the command is done, red when it was not understood; hover it to read the last command. Its
@@ -64,14 +65,14 @@ CC-BY 4.0.
 # Mentor (français)
 
 Un assistant vocal hors ligne pour la maison, sous GNOME, en GTK4 / libadwaita : dites « Mentor », puis une courte
-commande, et [Euryclée](https://github.com/ToFpon/tuya-dash) l'exécute — lumières, prises, aspirateur robot Xiaomi,
-scènes. La voix est reconnue sur votre ordinateur avec [Vosk](https://alphacephei.com/vosk/) : rien ne part sur
+commande, et [Euryclée](https://github.com/ToFpon/tuya-dash) l'exécute — lumières, prises, scènes — ou
+[Éole](https://github.com/ToFpon/eole) pour l'aspirateur robot Xiaomi. La voix est reconnue sur votre ordinateur avec [Vosk](https://alphacephei.com/vosk/) : rien ne part sur
 Internet.
 
 - **Mot d'activation « Mentor »**, puis la commande, d'une traite ou après le son. En français : « Mentor, allume le
   chevet », « mets le salon à cinquante pour cent », « éteins toutes les lumières », « aspirateur dans la cuisine »,
   « aspirateur, rentre à la base », « scène bonne nuit ».
-- **Fait avec vos appareils** : Mentor lit les appareils, les pièces de l'aspirateur et les scènes d'Euryclée, et
+- **Fait avec vos appareils** : Mentor lit les appareils et les scènes d'Euryclée, les pièces de l'aspirateur d'Éole, et
   n'écoute que ces mots-là — précis, et sourd à la télé et aux conversations. Une partie du nom suffit quand elle est
   claire (« le salon » pour « Plafonnier salon »). « Éteins tout » = les lumières seulement, jamais les prises.
 - **Les noms qu'il ne peut pas entendre** (un mot absent du modèle français) sont listés, pour les renommer dans

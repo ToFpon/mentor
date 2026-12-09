@@ -3,6 +3,8 @@
 Chaîne : micro (GStreamer, `backend/audio.py`) → Vosk avec la grammaire tirée des appareils d'Euryclée
 (`backend/listener.py`, `commands.grammar`) → commande comprise (`commands.parse`) → envoyée à Euryclée par D-Bus
 (`backend/euryclee.py`). Euryclée absente : lancée en arrière-plan, la commande attend son arrivée (15 s au plus).
+L'aspirateur est passé dans Éole (décembre 2026) : ses commandes vont à Éole (mêmes méthodes, même attente), à
+Euryclée seulement si Éole n'est pas installée (ancienne Euryclée).
 
 Arrière-plan (fonctionnalité « tray », comme Sirène) : fermer la fenêtre la cache, `--background` démarre sans
 fenêtre (lancement à l'ouverture de session, coché d'office au premier lancement de Mentor INSTALLÉ).
@@ -26,6 +28,7 @@ from gi.repository import Adw, Gdk, Gio, GLib, Gtk  # noqa: E402
 
 from . import APP_ID, APP_NAME, VERSION, features  # noqa: E402
 from .backend import commands, vosk, wakeword  # noqa: E402
+from .backend.euryclee import VACUUM_ACTIONS  # noqa: E402
 from .i18n import tr  # noqa: E402
 from .settings import settings  # noqa: E402
 
@@ -87,6 +90,8 @@ class MentorApp(Adw.Application):
         self.awake = False
         self.heard = None                   # (texte, confiance de « mentor » ou None) : dernière phrase entendue
         self.euryclee = None
+        self.eole = None
+        self._described: dict = {}          # dernière description d'Euryclée et d'Éole (« euryclee », « eole »)
         self._pending = None                # (commande, texte entendu, échéance) en attente d'Euryclée
         self._prefix = None                 # (début de commande incomplet, échéance) : « allume le » … « chevet »
         self._verify_words = None           # relecture libre de la dernière commande dite (bruit de fond)
@@ -130,6 +135,8 @@ class MentorApp(Adw.Application):
         if conn is not None:
             from .backend.euryclee import Euryclee
             self.euryclee = Euryclee(conn, self._euryclee_presence)
+            from .backend.euryclee import Eole
+            self.eole = Eole(conn, self._eole_presence)
         from .backend.sysmute import MuteWatcher
         self._mute_watch = MuteWatcher(self._system_mute, lambda: settings["microphone"])
         self._mute_watch.start()
@@ -210,8 +217,9 @@ class MentorApp(Adw.Application):
         self.stop_engine()
         if self.tray is not None:
             self.tray.hide()
-        if self.euryclee is not None:
-            self.euryclee.close()
+        for client in (self.euryclee, self.eole):
+            if client is not None:
+                client.close()
         Adw.Application.do_shutdown(self)
 
     def emit(self, kind: str):
@@ -437,21 +445,45 @@ class MentorApp(Adw.Application):
         if present:
             self.refresh_describe()
 
-    def refresh_describe(self):
-        if self.euryclee is None or not self.euryclee.present:
-            return
+    def _eole_presence(self, present: bool):
+        if present:
+            self.refresh_describe()
+        else:
+            self._described.pop("eole", None)
 
-        def done(data, err):
-            if data is None:
-                return
-            cat = commands.Catalog.from_describe(data, self.lexicon or None)
-            changed = commands.grammar(cat) != commands.grammar(self.catalog)
-            self.catalog, self.described = cat, True
-            if changed:
-                self._apply_grammar()
-            self.emit("catalog")
-            self._flush_pending()
-        self.euryclee.describe(done)
+    def refresh_describe(self):
+        """Euryclée (appareils, scènes) et Éole (aspirateurs) décrits chacun de leur côté, réunis dans un catalogue."""
+        for key, client in (("euryclee", self.euryclee), ("eole", self.eole)):
+            if client is not None and client.present:
+                client.describe(lambda data, err, key=key: self._described_by(key, data))
+
+    def _described_by(self, key: str, data):
+        if data is None:
+            return
+        self._described[key] = data
+        cat = commands.Catalog.from_describe(self.merged_describe(), self.lexicon or None)
+        changed = commands.grammar(cat) != commands.grammar(self.catalog)
+        self.catalog = cat
+        if key == "euryclee":
+            self.described = True
+        if changed:
+            self._apply_grammar()
+        self.emit("catalog")
+        self._flush_pending()
+
+    def merged_describe(self) -> dict:
+        """Appareils et scènes d'Euryclée, aspirateurs d'Éole (ceux d'une ancienne Euryclée si Éole n'en a pas)."""
+        eur = dict(self._described.get("euryclee") or {})
+        vacuums = (self._described.get("eole") or {}).get("vacuums")
+        if vacuums:
+            eur["vacuums"] = vacuums
+        return eur
+
+    def _vacuum_client(self):
+        """Éole si elle est là ou installée, sinon Euryclée (avant 0.11, l'aspirateur y était)."""
+        if self.eole is not None and (self.eole.present or self.eole.can_launch()):
+            return self.eole
+        return self.euryclee
 
     def launch_euryclee(self) -> bool:
         return self.euryclee is not None and self.euryclee.launch()
@@ -490,11 +522,22 @@ class MentorApp(Adw.Application):
             if not self.described and self.euryclee is not None and not self.euryclee.present:
                 self._wait_euryclee(None, text)          # appareils pas encore connus : Euryclée d'abord
                 return
+            if (e.code != "unconfirmed" and "eole" not in self._described and self.eole is not None
+                    and not self.eole.present and self.eole.can_launch()):
+                self._wait_euryclee(None, text, self.eole)   # aspirateurs pas encore connus : Éole d'abord
+                return
             from . import answers
             self._result(text, False, reason_text(e), spoken=answers.spoken_failure(e.code, e.detail, reason_text(e)))
             return
         if self.euryclee is None:
             self._result(text, False, tr("Pas de bus de session"))
+            return
+        if cmd.action in VACUUM_ACTIONS:
+            client = self._vacuum_client()
+            if not client.present:
+                self._wait_euryclee(cmd, text, client)
+                return
+            client.execute(cmd, lambda ok, msg: self._done(text, cmd, ok, msg))
             return
         if not self.euryclee.present:
             self._wait_euryclee(cmd, text)
@@ -517,24 +560,31 @@ class MentorApp(Adw.Application):
             return answers.done_text(cmd, msg)          # en français : phrase accordée (« La cuisine est allumée »)
         return msg
 
-    def _wait_euryclee(self, cmd, text):
-        if not self.launch_euryclee():
-            self._result(text, False, tr("Euryclée n'est pas lancée"))
+    def _wait_euryclee(self, cmd, text, client=None):
+        """Lance Euryclée (ou Éole : `client`) et garde la commande jusqu'à son arrivée sur le bus."""
+        client = client or self.euryclee
+        eole = client is not None and client is self.eole
+        if client is None or not client.launch():
+            self._result(text, False, tr("Éole n'est pas lancée") if eole else tr("Euryclée n'est pas lancée"))
             return
-        self._pending = (cmd, text, time.monotonic() + WAIT_EURYCLEE_S)
+        self._pending = (cmd, text, time.monotonic() + WAIT_EURYCLEE_S, eole)
         GLib.timeout_add_seconds(WAIT_EURYCLEE_S + 1, self._pending_timeout)
 
     def _pending_timeout(self):
         if self._pending is not None and time.monotonic() >= self._pending[2]:
-            _cmd, text, _end = self._pending
+            _cmd, text, _end, eole = self._pending
             self._pending = None
-            self._result(text, False, tr("Euryclée ne répond pas"))
+            self._result(text, False, tr("Éole ne répond pas") if eole else tr("Euryclée ne répond pas"))
         return False
 
     def _flush_pending(self):
         if self._pending is None:
             return
-        _cmd, text, _end = self._pending
+        _cmd, text, _end, eole = self._pending
+        if eole and "eole" not in self._described:
+            return                                       # Euryclée décrite d'abord : on attend encore Éole
+        if not eole and "euryclee" not in self._described:
+            return
         self._pending = None
         self.run_command(text)                           # comprise de nouveau, avec les appareils connus
 

@@ -198,6 +198,21 @@ def commandes_tapees(win):
 
 
 @step
+def aspirateur_dans_eole(win):
+    """L'aspirateur est passé d'Euryclée à Éole : Éole lancée à la demande, la commande lui est envoyée."""
+    os.environ["MENTOR_EOLE_CMD"] = f"{sys.executable} {os.path.join(HERE, 'fake_euryclee.py')} --eole"
+    app.run_command("aspirateur dans la cuisine")
+    yield Wait(10, until=lambda: ("Eole.VacuumRooms", ("v1", ["Cuisine"])) in FAKE_CALLS())
+    calls = FAKE_CALLS()
+    check(("Eole.VacuumRooms", ("v1", ["Cuisine"])) in calls and app.history[0].ok,
+          f"Éole lancée à la demande, l'aspirateur commandé par elle ({calls[-1:]})")
+    check(not any(c[0] in ("Vacuum", "VacuumRooms") for c in calls), "rien envoyé à Euryclée pour l'aspirateur")
+    app.run_command("aspirateur rentre")
+    yield Wait(4, until=lambda: ("Eole.Vacuum", ("v1", "dock")) in FAKE_CALLS())
+    check(("Eole.Vacuum", ("v1", "dock")) in FAKE_CALLS(), "Éole déjà là : commande envoyée tout de suite")
+
+
+@step
 def vraie_voix(win):
     if not REAL:
         print("(Vosk, le modèle ou la voix Piper absents : vraie reconnaissance sautée)")
@@ -534,6 +549,11 @@ if not os.environ.get("DBUS_SESSION_BUS_ADDRESS"):
 os.environ["MENTOR_FAKE_CALLS"] = os.path.join(TMP, "calls.txt")
 app.connect("window-added", on_window)
 app.run([sys.argv[0]])
+if app.eole is not None and app.eole.launched_pid:
+    try:
+        os.kill(app.eole.launched_pid, 15)
+    except OSError:
+        pass
 if app.euryclee is not None and app.euryclee.launched_pid:
     try:
         os.kill(app.euryclee.launched_pid, 15)

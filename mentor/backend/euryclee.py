@@ -1,7 +1,9 @@
-"""Client des commandes D-Bus d'Euryclée (`io.github.euryclee.Control`, voir euryclee/control.py) — sans GTK.
+"""Clients des commandes D-Bus d'Euryclée (`io.github.euryclee.Control`, voir euryclee/control.py) et d'Éole
+(`io.github.eole.Control`, voir eole/control.py : l'aspirateur, parti d'Euryclée en décembre 2026) — sans GTK.
 
-Euryclée tient seule les connexions aux appareils : Mentor ne leur parle jamais directement. Appels asynchrones
-(boucle GLib) ; Euryclée absente du bus → lancée en arrière-plan (`euryclee --background`) si elle est installée.
+Euryclée et Éole tiennent seules les connexions aux appareils : Mentor ne leur parle jamais directement. Mêmes
+méthodes pour l'aspirateur (Describe → « vacuums », Vacuum, VacuumRooms, ShowWindow). Appels asynchrones (boucle
+GLib) ; absente du bus → lancée en arrière-plan (`euryclee --background`, `eole --background`) si elle est installée.
 """
 
 from __future__ import annotations
@@ -21,22 +23,25 @@ PATH = "/io/github/euryclee/Euryclee/Control"
 IFACE = "io.github.euryclee.Control"
 
 
-def launch_command() -> Optional[list]:
-    """`MENTOR_EURYCLEE_CMD` (tests), sinon la commande installée."""
-    env = os.environ.get("MENTOR_EURYCLEE_CMD")
+def launch_command(program: str = "euryclee", env_name: str = "MENTOR_EURYCLEE_CMD") -> Optional[list]:
+    """`MENTOR_EURYCLEE_CMD` / `MENTOR_EOLE_CMD` (tests), sinon la commande installée."""
+    env = os.environ.get(env_name)
     if env:
         return shlex.split(env)
-    exe = shutil.which("euryclee")
+    exe = shutil.which(program)
     return [exe, "--background"] if exe else None
 
 
 class Euryclee:
+    NAME, PATH, IFACE = NAME, PATH, IFACE
+    PROGRAM, ENV = "euryclee", "MENTOR_EURYCLEE_CMD"
+
     def __init__(self, conn: Gio.DBusConnection, on_presence: Callable[[bool], None] = lambda present: None):
         self.conn = conn
         self.present = False
         self.launched_pid = 0
         self.on_presence = on_presence
-        self._watch = Gio.bus_watch_name_on_connection(conn, NAME, Gio.BusNameWatcherFlags.NONE,
+        self._watch = Gio.bus_watch_name_on_connection(conn, self.NAME, Gio.BusNameWatcherFlags.NONE,
                                                        self._appeared, self._vanished)
 
     def close(self):
@@ -52,8 +57,11 @@ class Euryclee:
         self.present = False
         self.on_presence(False)
 
+    def can_launch(self) -> bool:
+        return launch_command(self.PROGRAM, self.ENV) is not None
+
     def launch(self) -> bool:
-        cmd = launch_command()
+        cmd = launch_command(self.PROGRAM, self.ENV)
         if not cmd:
             return False
         try:
@@ -70,7 +78,7 @@ class Euryclee:
                 done(conn.call_finish(res).unpack(), None)
             except GLib.Error as e:
                 done(None, e.message)
-        self.conn.call(NAME, PATH, IFACE, method, params, GLib.VariantType(reply) if reply else None,
+        self.conn.call(self.NAME, self.PATH, self.IFACE, method, params, GLib.VariantType(reply) if reply else None,
                        Gio.DBusCallFlags.NONE, timeout_ms, None, finish)
 
     def describe(self, done: Callable[[Optional[dict], Optional[str]], None]):
@@ -113,3 +121,14 @@ class Euryclee:
 
     def show(self):
         self._call("ShowWindow", None, "", lambda *_: None)
+
+
+class Eole(Euryclee):
+    """Éole : les aspirateurs (mêmes méthodes qu'Euryclée jusqu'à sa 0.10)."""
+    NAME = "io.github.eole.Eole"
+    PATH = "/io/github/eole/Eole/Control"
+    IFACE = "io.github.eole.Control"
+    PROGRAM, ENV = "eole", "MENTOR_EOLE_CMD"
+
+
+VACUUM_ACTIONS = ("vacuum", "rooms")

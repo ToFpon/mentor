@@ -2,8 +2,8 @@
 
 Assistant vocal HORS LIGNE pour piloter la maison, en GTK4 / libadwaita, en Python, dans la famille d'Odysseus,
 Ithaca, Nausicaa, Calypso, Télémaque, Sirène, Argos, Éos, Phémios et Euryclée (même ossature, reprise d'Euryclée et
-de Sirène). Idée de Tof (« par curiosité »). Appli À PART : elle commande les appareils PAR Euryclée (D-Bus), jamais
-directement. Nom : Mentor, dont Athéna prend les traits pour guider Télémaque ; icône = sa chouette, tons olive.
+de Sirène). Idée de Tof (« par curiosité »). Appli À PART : elle commande les appareils PAR Euryclée (D-Bus), et
+l'aspirateur PAR Éole (ToFpon/eole, depuis décembre 2026), jamais directement. Nom : Mentor, dont Athéna prend les traits pour guider Télémaque ; icône = sa chouette, tons olive.
 
 ## Règles
 
@@ -154,6 +154,15 @@ directement. Nom : Mentor, dont Athéna prend les traits pour guider Télémaque
   piégés refusés), mise en place d'un coup ; `MENTOR_DOWNLOAD_BASE` (tests).
 - `backend/euryclee.py` : client de `io.github.euryclee.Control` (voir euryclee/control.py), présence suivie
   (bus_watch_name), lancement `euryclee --background` (`MENTOR_EURYCLEE_CMD` pour les tests, pid gardé).
+- ÉOLE (décembre 2026 : l'aspirateur quitte Euryclée, qui répond désormais « L'aspirateur est maintenant dans Éole ») :
+  `backend/euryclee.Eole` = même client, autres noms (io.github.eole.Eole, /io/github/eole/Eole/Control,
+  io.github.eole.Control, `eole --background`, `MENTOR_EOLE_CMD`) — mêmes méthodes (Describe → « vacuums »,
+  Vacuum, VacuumRooms). `app.merged_describe` : appareils / scènes d'Euryclée + aspirateurs d'Éole (ceux d'une
+  ancienne Euryclée si Éole n'en a pas), chaque description gardée à part (`_described`). Commandes « vacuum » /
+  « rooms » (`VACUUM_ACTIONS`) → `_vacuum_client` : Éole si présente ou installée (lancée, commande gardée 15 s,
+  `_pending` porte le service attendu), sinon Euryclée (avant sa 0.11). Phrase pas comprise alors qu'Éole est
+  installée mais jamais décrite → Éole lancée d'abord (ses pièces manquaient à la grammaire). Testé :
+  `test_vacuum_goes_to_eole`, `aspirateur_dans_eole` d'ui_smoke (`fake_euryclee.py --eole`).
 - `app.py` : moteur (lexique lu dans un fil, Listener, micro démarré à « ready » ; micro absent / PipeWire pas encore
   là à l'ouverture de session → nouvel essai toutes les 5 s), Describe relu à la présence d'Euryclée, à chaque
   « wake » et toutes les 5 min (grammaire refaite si elle change) ; commande sans Euryclée → lancée, commande gardée
