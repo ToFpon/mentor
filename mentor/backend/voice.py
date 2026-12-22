@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import os
 import re
+import select
 import shutil
 import subprocess
 import tarfile
@@ -46,6 +47,10 @@ AFTER_S = 0.35                      # écoute rouverte un peu après la fin (éc
 LEAD_S = 1.0                        # 0,6 s : encore « un peu coupé, limite » chez Tof
 LEAD_COLD_S = 1.4                   # première phrase après un silence : la sortie dort plus profondément
 COLD_AFTER_S = 20
+# l'écoute est coupée tant que Mentor parle : une voix qui ne finit jamais (Piper bloqué, sortie son figée) le
+# rendait SOURD jusqu'au redémarrage
+RENDER_S = 20                       # fabrication d'une phrase, au plus
+PLAY_EXTRA_S = 5                    # lecture : durée du son + ça, au plus
 
 
 def piper_dir() -> str:
@@ -151,6 +156,16 @@ def pad_wav(path: str, lead_s: float = LEAD_S):
         w.writeframes(silence + frames)
 
 
+def wav_s(path: str) -> float:
+    """Durée d'un .wav, en secondes."""
+    import wave
+    try:
+        with wave.open(path, "rb") as r:
+            return r.getnframes() / (r.getframerate() or 1)
+    except (OSError, EOFError, wave.Error):
+        return 0.0
+
+
 def _end(p: Optional[subprocess.Popen]):
     """Piper arrêté pour de bon : processus attendu, tuyaux fermés."""
     if p is None:
@@ -203,11 +218,13 @@ class Speaker:
         if self._player is not None:
             self._player.set_state(Gst.State.NULL)
             self._player = None
+        p = self._proc
+        if p is not None and p.poll() is None:
+            p.kill()                                     # avant le verrou : le fil attend peut-être sa réponse
         with self._lock:
             _end(self._proc)
             self._proc = None
-        shutil.rmtree(self._tmp, ignore_errors=True)
-        self._tmp = tempfile.mkdtemp(prefix="mentor-voice-")
+        shutil.rmtree(self._tmp, ignore_errors=True)     # refait au besoin (`_render`)
         if self._busy:
             self._busy = False
             self.on_speaking(False)
@@ -238,6 +255,11 @@ class Speaker:
     def _render(self, text: str):
         path, engine = None, ""
         try:
+            with self._lock:
+                if not os.path.isdir(self._tmp):         # /tmp nettoyé sous une session longue
+                    self._tmp = tempfile.mkdtemp(prefix="mentor-voice-")
+                    _end(self._proc)
+                    self._proc = None
             if installed():
                 path, engine = self._piper(text), "piper"
             if path is None and espeak():
@@ -260,7 +282,7 @@ class Speaker:
             try:
                 p.stdin.write(text + "\n")
                 p.stdin.flush()
-                line = p.stdout.readline().strip()
+                line = p.stdout.readline().strip() if select.select([p.stdout], [], [], RENDER_S)[0] else ""
             except (OSError, ValueError):
                 line = ""
             if not line or not os.path.isfile(line):
@@ -296,8 +318,17 @@ class Speaker:
         p.set_property("volume", max(0.0, min(1.0, self.volume)))
         bus = p.get_bus()
         bus.add_signal_watch()
+        guard = [0]
+
+        def late():
+            guard[0] = 0
+            done()
+            return False
 
         def done(*_):
+            if guard[0]:
+                GLib.source_remove(guard[0])
+                guard[0] = 0
             bus.remove_signal_watch()
             p.set_state(Gst.State.NULL)
             try:
@@ -311,4 +342,5 @@ class Speaker:
         bus.connect("message::eos", done)
         bus.connect("message::error", done)
         self._player = p
+        guard[0] = GLib.timeout_add(int((wav_s(path) + PLAY_EXTRA_S) * 1000), late)
         p.set_state(Gst.State.PLAYING)

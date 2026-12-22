@@ -319,5 +319,53 @@ class NoisyRoomTest(unittest.TestCase):
         self.assertFalse(ok("allume la salle de bain", "alle aux page"), "« alle » n'est pas « salle »")
 
 
+
+class HuntTest(unittest.TestCase):
+    """Chasse de décembre 2026 : jamais le CONTRAIRE de ce qui est demandé (chaque cas échouait sur la 0.9.2)."""
+
+    def both(self, text):
+        """Tapée (`parse`) et dite (`parse_first`)."""
+        out = []
+        for fn in (c.parse, c.parse_first):
+            try:
+                r = fn(c.typed(text), CAT)
+                out.append((r.action, r.label, r.on if r.action != "brightness" else r.value, r.names))
+            except c.NotUnderstood as e:
+                out.append(e.code)
+        self.assertEqual(out[0], out[1], text)
+        return out[0]
+
+    def test_vacuum_is_not_started_by_stop(self):
+        for text, what in (("aspirateur pause", "stop"), ("mets l'aspirateur en pause", "stop"),
+                           ("éteins l'aspirateur", "stop"), ("coupe l'aspirateur", "stop"),
+                           ("aspirateur rentre à la base", "dock"), ("lance l'aspirateur", "start")):
+            self.assertEqual(self.both(text)[3], [what], text)
+
+    def test_twenty_is_not_the_x20(self):
+        self.assertEqual(self.both("mets le salon à vingt")[:3], ("brightness", "Plafonnier salon", 20))
+        self.assertEqual(self.both("mets le salon à vingt pour cent")[:3], ("brightness", "Plafonnier salon", 20))
+
+    def test_percent_is_not_a_hundred(self):
+        self.assertEqual(self.both("mets le salon à pour cent"), "missing_verb")
+        self.assertEqual(self.both("mets le salon à cent pour cent")[2], 100)
+
+    def test_tabs(self):
+        self.assertEqual(self.both("éteins toutes les prises")[:2], ("tab", "plugs"))
+        self.assertEqual(self.both("éteins toutes les lumières")[:2], ("tab", "lights"))
+        self.assertEqual(self.both("éteins tous les interrupteurs")[:2], ("tab", "switches"))
+        self.assertEqual(self.both("éteins les lumières de la cuisine")[:3], ("power", "Cuisine", False))
+
+    def test_except_and_not(self):
+        for text in ("coupe tout sauf la chambre", "n'allume pas le salon"):
+            self.assertEqual(self.both(text), "unknown")
+        self.assertFalse(c.confirmed(c.Command("tab", "lights", on=False), ["coupe", "tout", "sauf", "la"],
+                                            CAT))
+
+    def test_typed_punctuation(self):
+        self.assertEqual(self.both("Allume le salon.")[:2], ("power", "Plafonnier salon"))
+        self.assertEqual(self.both("Mets le salon à 45%")[2], 45)
+        self.assertEqual(self.both("allume l’entrée !")[0], "outlet")
+
+
 if __name__ == "__main__":
     unittest.main()

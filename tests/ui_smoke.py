@@ -147,8 +147,10 @@ def euryclee_absente(win):
     check(win.banner.get_revealed(), "Euryclée absente : bandeau « Lancer Euryclée »")
     os.environ["MENTOR_EURYCLEE_CMD"] = f"{sys.executable} {os.path.join(HERE, 'fake_euryclee.py')}"
     app.run_command("allume le chevet")
-    yield Wait(10, until=lambda: app.history and FAKE_CALLS())
+    app.run_command("éteins la cuisine")            # avant qu'elle soit là : la première était oubliée sans rien dire
+    yield Wait(10, until=lambda: len(FAKE_CALLS()) > 1)
     calls = FAKE_CALLS()
+    check(("SetPower", ("l3", False)) in calls, "deux commandes en attente d'Euryclée : les deux sont faites")
     check(("SetPower", ("l2", True)) in calls and app.history[0].ok,
           f"Euryclée lancée à la demande, la commande attendue puis faite ({calls})")
     check(not win.banner.get_revealed(), "Euryclée présente : bandeau retiré")
@@ -250,6 +252,33 @@ def jamais_rien(win):
         app._listener_event("sleep", None)
         check(len(app.history) == n + 2 and app.history[0].heard == "allume le", "commande incomplète : notée")
     yield Wait(0.1)
+
+
+@step
+def ecoute_redemarree(win):
+    """Moteur redémarré deux fois de suite, micro choisi après une panne, pactl arrêté avec le serveur de son."""
+    import threading
+    if REAL:
+        app.start_engine()
+        app.start_engine()
+        yield Wait(20, until=lambda: app.listener is not None and app.listener.ready)
+        yield Wait(3)
+        n = sum(t.name == "mentor-listener" for t in threading.enumerate())
+        check(n == 1, f"moteur redémarré deux fois de suite : un seul écouteur ({n})")
+        app._mic_error("débranché")
+        check(app.state == "error", "micro en panne")
+        app._start_mic()                                # autre micro choisi dans les Préférences
+        check(app.state == "listening", "autre micro choisi : l'écoute est annoncée")
+    w = app._mute_watch
+    from mentor.backend import sysmute
+    sysmute.RETRY_S = 1
+    w._proc.force_exit()
+    yield Wait(2.5)
+    system_mute(True)
+    yield Wait(3, until=lambda: app.system_muted)
+    check(app.system_muted, "serveur de son relancé : micro coupé dans le système toujours suivi")
+    system_mute(False)
+    yield Wait(3, until=lambda: not app.system_muted)
 
 
 @step

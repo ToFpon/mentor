@@ -287,7 +287,7 @@ class MainWindow(Adw.ApplicationWindow):
         if not text:
             return
         self.try_row.set_text("")
-        self.app.run_command(" ".join(text.lower().replace(",", " ").split()))
+        self.app.run_command(commands.typed(text))
 
     def _launch_euryclee(self):
         if not self.app.launch_euryclee():

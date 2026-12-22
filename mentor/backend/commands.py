@@ -43,9 +43,11 @@ VAC_STOP = {"pause", "arrête", "arrêter", "stop", "stoppe"}
 VAC_DOCK = {"base", "rentre", "rentrer", "retour", "range", "recharge"}
 VAC_LOCATE = {"où", "trouve", "cherche", "localise"}
 VAC_ONLY = {"nettoie", "nettoyer", "nettoyez", "aspire", "aspirer", "rentre", "rentrer", "base"}
+NOT = {"pas", "jamais", "sauf", "excepté"}               # jamais le contraire de ce qui est demandé
 SCENE = {"scène", "scènes"}
 SCENE_VERBS = {"lance", "lancer", "active", "activer", "démarre"}
-TABS = {"lumières": "lights", "lumière": "lights", "lampes": "lights", "tout": "lights", "toutes": "lights",
+# « toutes » n'y est pas : « éteins toutes les prises » éteignait les LUMIÈRES
+TABS = {"lumières": "lights", "lumière": "lights", "lampes": "lights", "tout": "lights",
         "prises": "plugs", "interrupteurs": "switches"}
 UNITS = {"zéro": 0, "un": 1, "une": 1, "deux": 2, "trois": 3, "quatre": 4, "cinq": 5, "six": 6, "sept": 7,
          "huit": 8, "neuf": 9, "dix": 10, "onze": 11, "douze": 12, "treize": 13, "quatorze": 14, "quinze": 15,
@@ -66,6 +68,12 @@ def fold(text: str) -> str:
     """Accents et casse ignorés (pour comparer)."""
     text = unicodedata.normalize("NFKD", text or "")
     return "".join(c for c in text if not unicodedata.combining(c)).casefold()
+
+
+def typed(text: str) -> str:
+    """Commande tapée : sans ponctuation, apostrophe droite, « 45% » coupé (« allume le salon. » : incomprise)."""
+    text = re.sub(r"(\d)\s*%", r"\1 %", text.lower().replace("’", "'"))
+    return " ".join(re.sub(r"[.,;:!?…«»\"“”]", " ", text).split())
 
 
 def words_of(name: str, lexicon: Optional[set] = None) -> list[str]:
@@ -142,7 +150,11 @@ def parse_number(words: list[str]) -> Optional[int]:
     """Premier nombre dit (0 à 100), ou None : « soixante-quinze », « quatre-vingt-dix », « vingt et un »."""
     parts: list[str] = []
     started = False
-    for w in words:
+    for i, w in enumerate(words):
+        if w == "cent" and i and words[i - 1] == "pour":
+            if started:
+                break
+            continue                                     # « à [incompris] pour cent » : 100 %, sinon
         pieces = [p for p in w.split("-") if p]
         if pieces and all(p in UNITS or p == "et" for p in pieces) and not (pieces == ["et"] and not started):
             parts.extend(pieces)
@@ -253,7 +265,8 @@ def grammar(catalog: Catalog) -> list[str]:
         if len(sig) > 1:                         # « le salon » pour « Plafonnier salon »
             for w in sig:
                 names |= _with_articles([w])
-    for tab in ("toutes les lumières", "les lumières", "tout", "les prises", "les interrupteurs"):
+    for tab in ("toutes les lumières", "les lumières", "tout", "les prises", "les interrupteurs",
+                "toutes les prises", "tous les interrupteurs"):
         names.add(tab)
     for n in names:
         out.add(n)
@@ -353,13 +366,15 @@ def _match(targets: list, said: list) -> list:
     """Cibles dont le nom est dit : tous ses mots importants d'abord (les plus longs gagnent), sinon une partie
     sans ambiguïté. Comparaison sans accents."""
     folded = [fold(base(w)) for w in said]
+    numbers = {fold(w) for w in number_words()}
     scored = []
     for t in targets:
         sig = [fold(w) for w in significant(t.words)] or [fold(base(w)) for w in t.words]
         if not sig:
             continue
         hits = sum(1 for w in sig if w in folded)
-        if hits:
+        # un nombre seul ne désigne personne : « mets le salon à vingt » lançait le « Xiaomi X20+ »
+        if hits and (hits == len(sig) or any(w in folded and w not in numbers for w in sig)):
             scored.append((hits == len(sig), hits, len(sig), t))
     if not scored:
         return []
@@ -402,6 +417,8 @@ def parse(text: str, catalog: Catalog) -> Command:
     if not said:
         raise NotUnderstood("empty")
     s = set(said)
+    if s & NOT and not any(s & NOT & set(t.words) for t in catalog.all_targets()):
+        raise NotUnderstood("unknown")                   # « tout sauf la chambre » éteignait la chambre
 
     # --- questions : AVANT tout le reste, et jamais une commande (« est-ce que le chevet est éteint ? »)
     if s & QUESTION:
@@ -417,7 +434,7 @@ def parse(text: str, catalog: Catalog) -> Command:
             return Command("vacuum", vac.id, value=0, names=["dock"], label=vac.name)
         if s & VAC_LOCATE:
             return Command("vacuum", vac.id, names=["locate"], label=vac.name)
-        if s & VAC_STOP:
+        if s & (VAC_STOP | OFF):                         # « éteins l'aspirateur » le LANÇAIT
             return Command("vacuum", vac.id, names=["stop"], label=vac.name)
         if rooms:
             # TOUTES les pièces dites en entier, pas seulement celles au nom le plus long : « la cuisine et la
@@ -463,7 +480,7 @@ def parse(text: str, catalog: Catalog) -> Command:
         return Command("power", t.id, on=on, label=t.name, impulse=t.impulse)
 
     # --- un onglet entier (« éteins les lumières », « éteins tout » = les lumières seulement)
-    tabs = [TABS[w] for w in said if w in TABS]
+    tabs = [TABS[w] for w in said if w in TABS and w != "tout"] or [TABS[w] for w in said if w in TABS]
     if tabs and (verb_on or verb_off):
         return Command("tab", tabs[0], on=bool(_last_verb(said)), label=tabs[0])
 
@@ -519,6 +536,8 @@ def parse_first(text: str, catalog: "Catalog") -> Command:
     suivent la précisent (« … à cinquante pour cent », « … et la salle de bain », « lampe » → « lampe deux ») ;
     un nouveau verbe ou un mot de question ouvre une autre phrase (la télé) : ignorée. Rien de complet : `parse`."""
     tokens = [w for w in text.split() if w != "[unk]"]
+    if NOT & set(tokens):
+        return parse(text, catalog)
     best: Optional[Command] = None
     used: list = []
     verbs = ON | OFF | SET | VAC_START | VAC_STOP | VAC_DOCK | SCENE_VERBS
@@ -526,16 +545,21 @@ def parse_first(text: str, catalog: "Catalog") -> Command:
         w = base(tokens[k - 1].lower())
         # un deuxième verbe ouvre une autre phrase, même si la première attendait encore sa fin (vu au banc : « mets
         # le salon à [télé :] allume le » allumait le salon)
-        if w in NEW_CLAUSE and (best is not None or any(u in verbs for u in used)):
+        # (« aspirateur » suffit à le lancer, mais « aspirateur… pause », « … rentre à la base » le LANÇAIENT)
+        stops = best is not None and best.names == ["start"] and w in VAC_STOP | VAC_DOCK
+        if w in NEW_CLAUSE and not stops and (best is not None or any(u in verbs for u in used)):
             break
         used.append(w)
         try:
             cmd = parse(" ".join(tokens[:k]), catalog)
-        except NotUnderstood:
+        except NotUnderstood as e:
+            if e.code == "ambiguous" and best is not None and best.action == "tab":
+                raise                                    # « les lumières du salon » (deux lampes) : pas toute la maison
             continue                                     # « aspirateur dans la » … « cuisine » : la suite précise
         if best is not None and cmd.action == "question" and best.action != "question":
             break
-        if best is not None and cmd.target != best.target and not _refines(best, cmd):
+        if best is not None and cmd.target != best.target and not _refines(best, cmd) and not _narrows(best, cmd,
+                                                                                                         catalog):
             break                                        # un AUTRE appareil (la télé : « … cent tv dans la cuisine »)
         best = cmd
     if best is None:
@@ -543,6 +567,12 @@ def parse_first(text: str, catalog: "Catalog") -> Command:
     if best.action == "vacuum" and best.names == ["start"] and set(used) & {"dans", "pièce", "pièces"}:
         raise NotUnderstood("unknown")                   # une pièce demandée mais pas comprise : pas TOUT le ménage
     return best
+
+
+def _narrows(old: Command, new: Command, catalog: Catalog) -> bool:
+    """« éteins les lumières… de la cuisine » : la cuisine seule (toute la maison s'éteignait). Pas une prise."""
+    return (old.action == "tab" and new.action in ("power", "outlet") and new.on == old.on
+            and any(t.id == new.target and t.tab != "plugs" for t in catalog.devices))
 
 
 def _refines(old: Command, new: Command) -> bool:
@@ -591,6 +621,8 @@ def confirmed(cmd: Command, heard: list[str], catalog: "Catalog") -> bool:
     # « l'entrée » → « entrée » : seulement l'élision (vu chez Tof : un lstrip("ld'") rongeait « dégagement » en
     # « égagement », plus jamais confirmé, comme tout nom commençant par d ou l)
     said = [fold(w).split("'")[-1] or fold(w) for w in heard]
+    if "sauf" in said:                                   # la grammaire ne le connaît pas : elle comprenait « tout »
+        return False
     if cmd.action in ("power", "outlet", "tab") and not cmd.impulse:
         # verbe CONTREDIT seulement : « éteins » juste après « Mentor » est souvent relu « est », « et un »
         mine, other = (ON_STEMS, OFF_STEMS) if cmd.on else (OFF_STEMS, ON_STEMS)

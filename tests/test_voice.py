@@ -132,7 +132,7 @@ class InstallVoiceTest(unittest.TestCase):
 
 class SpeakerTest(unittest.TestCase):
     def setUp(self):
-        self.log = os.path.join(TMP, "said.txt")
+        self.log = os.path.join(tempfile.mkdtemp(dir=TMP), "said.txt")
         voice_file = os.path.join(TMP, "siwis.onnx")
         open(voice_file, "w").close()
         os.environ.update(MENTOR_PIPER=fake_piper(), MENTOR_PIPER_VOICE=voice_file, FAKE_PIPER_LOG=self.log)
@@ -159,6 +159,29 @@ class SpeakerTest(unittest.TestCase):
             self.assertEqual(os.listdir(sp._tmp), [], "fichiers dits effacés")
         finally:
             sp.stop()
+
+    def test_never_deaf(self):
+        """Piper figé, ou lecture qui ne finit pas : l'écoute restait coupée jusqu'au redémarrage de Mentor."""
+        events = []
+        sp = voice.Speaker(events.append)
+        old = voice.RENDER_S, voice.PLAY_EXTRA_S
+        voice.RENDER_S, voice.PLAY_EXTRA_S = 1, 1
+        try:
+            sp.say("bloque")
+            self.assertTrue(run_until(lambda: events == [True, False], 8), events)
+            os.environ["MENTOR_VOICE_SINK"] = "valve drop=true ! fakesink sync=true"      # sortie son figée
+            sp.say("Un")
+            self.assertTrue(run_until(lambda: events == [True, False, True, False], 8), events)
+            os.environ["MENTOR_VOICE_SINK"] = "fakesink sync=true"
+            shutil.rmtree(sp._tmp)                       # /tmp nettoyé par le système
+            sp.say("Deux")
+            self.assertTrue(run_until(lambda: len(events) == 6, 8), events)
+            self.assertEqual((sp.spoken[-1], sp.engine), ("Deux.", "piper"))
+        finally:
+            voice.RENDER_S, voice.PLAY_EXTRA_S = old
+            os.environ["MENTOR_VOICE_SINK"] = "fakesink sync=true"
+            sp.stop()
+        self.assertFalse(os.path.exists(sp._tmp), "pas de dossier laissé dans /tmp")
 
     def test_piper_dead_is_restarted(self):
         events = []

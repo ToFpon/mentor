@@ -196,8 +196,8 @@ def speech(text: str) -> bytes:
     return bytes(16000) + out + bytes(80000)       # 2,5 s : Vosk attend 1 à 1,5 s de silence pour conclure
 
 
-@unittest.skipUnless(_real_paths()[0], "Vosk, le modèle français ou la voix Piper absents")
-class RealRecognitionTest(unittest.TestCase):
+class RealVoice:
+    """Un écouteur réel et des phrases dites par Piper."""
     SHERPA = False                                       # écoute améliorée : la sous-classe en bas
     @classmethod
     def setUpClass(cls):
@@ -234,6 +234,9 @@ class RealRecognitionTest(unittest.TestCase):
         except commands.NotUnderstood as e:
             self.fail(f"{text!r} → {ev[0]!r} : {e.code}")
 
+
+@unittest.skipUnless(_real_paths()[0], "Vosk, le modèle français ou la voix Piper absents")
+class RealRecognitionTest(RealVoice, unittest.TestCase):
     def test_spoken_commands(self):
         self.assertGreater(len(self.lexicon), 100000)
         c = self.command("Mentor, allume le chevet")
@@ -441,6 +444,42 @@ class SherpaRecognitionTest(RealRecognitionTest):
     @unittest.skip("« début de phrase » (Strict) : écouteur Vosk seulement")
     def test_strict_needs_start_of_phrase(self):
         pass
+
+
+@unittest.skipUnless(_real_paths()[0], "Vosk, le modèle français ou la voix Piper absents")
+class HuntRecognitionTest(RealVoice, unittest.TestCase):
+    """Chasse de décembre 2026, écouteurs à eux : Vosk s'adapte à ce qu'il a entendu avant, des phrases de plus au
+    milieu des autres tests changeaient leurs résultats."""
+    def test_command_started_in_time(self):
+        """Commande commencée AVANT la fin de l'attente, finie après : elle partait à la poubelle."""
+        follow, self.lis.follow_s = self.lis.follow_s, 2.5
+        try:
+            self.assertIn("wake", [k for k, _d in self.say("Mentor")])
+            self.lis.keep_awake()                        # l'attente repart maintenant (le test parle plus vite)
+            self.events.clear()
+            pcm = speech("éteins le chevet")
+            for i in range(0, len(pcm), 3200):           # en temps réel, comme un micro
+                self.lis.feed(pcm[i:i + 3200])
+                time.sleep(0.1)
+            self.lis.flush()
+            time.sleep(0.3)
+            cmds = [d for k, d in self.events if k == "command"]
+            self.assertEqual(len(cmds), 1, self.events)
+            self.assertEqual(commands.parse(cmds[0], self.cat).target, "l2")
+        finally:
+            self.lis.follow_s = follow
+
+    def test_spoken_vacuum_stop(self):
+        """« aspirateur, pause » / « rentre à la base » (dites) : `parse_first`, comme l'application."""
+        for text, what in (("Mentor, aspirateur pause", "stop"), ("Mentor, aspirateur, rentre à la base", "dock")):
+            ev = [d for k, d in self.say(text) if k == "command"]
+            self.assertEqual(len(ev), 1, self.events)
+            self.assertEqual(commands.parse_first(ev[0], self.cat).names, [what], ev)
+
+
+@unittest.skipUnless(_sherpa_ok(), "écoute améliorée (sherpa-onnx + Kroko) pas installée")
+class HuntSherpaTest(HuntRecognitionTest):
+    SHERPA = True
 
 
 if __name__ == "__main__":

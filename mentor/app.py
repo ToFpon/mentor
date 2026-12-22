@@ -82,6 +82,7 @@ class MentorApp(Adw.Application):
         self.error = ""
         self.listener = None
         self.mic = None
+        self._load_gen = 0                  # chargements du moteur : seul le dernier compte
         self.lexicon: set = set()
         self.catalog = commands.Catalog()
         self.described = False
@@ -92,7 +93,7 @@ class MentorApp(Adw.Application):
         self.euryclee = None
         self.eole = None
         self._described: dict = {}          # dernière description d'Euryclée et d'Éole (« euryclee », « eole »)
-        self._pending = None                # (commande, texte entendu, échéance) en attente d'Euryclée
+        self._pending: list = []            # (texte entendu, échéance, pour Éole ?) en attente d'Euryclée / Éole
         self._prefix = None                 # (début de commande incomplet, échéance) : « allume le » … « chevet »
         self._verify_words = None           # relecture libre de la dernière commande dite (bruit de fond)
         self._verified: list = []           # celles des morceaux d'une commande en deux temps
@@ -242,13 +243,19 @@ class MentorApp(Adw.Application):
         self.state = "loading"
         self.emit("state")
         path = vosk.model_path()
+        gen = self._load_gen
 
         def load():
-            words = vosk.model_words(path)
-            GLib.idle_add(lambda: (self._loaded(path, words), False)[1])
+            try:
+                words = vosk.model_words(path)
+            except Exception:                            # noqa: BLE001 — jamais « Préparation… » pour toujours
+                words = set()
+            GLib.idle_add(lambda: (self._loaded(path, words, gen), False)[1])
         threading.Thread(target=load, daemon=True).start()
 
-    def _loaded(self, path: str, words: set):
+    def _loaded(self, path: str, words: set, gen: int):
+        if gen != self._load_gen:
+            return                          # redémarré deux fois de suite : le premier écouteur restait en mémoire
         from .backend.listener import Listener
         self.lexicon = words
         self._listener_gen = getattr(self, "_listener_gen", 0) + 1
@@ -297,8 +304,10 @@ class MentorApp(Adw.Application):
         if self.mic is not None:
             self.mic.stop()
         try:
-            self.mic = Microphone(self.listener.feed, self._on_level, settings["microphone"], self._mic_error)
-            ok = self.mic.start()
+            mic = Microphone(self.listener.feed, self._on_level, settings["microphone"],
+                             lambda msg: self._mic_error(msg) if self.mic is mic else None)
+            self.mic = mic
+            ok = mic.start()
         except GLib.Error as e:
             ok, self.error = False, e.message
         if not ok:
@@ -306,8 +315,12 @@ class MentorApp(Adw.Application):
             self._mic_error(self.error or tr("Micro introuvable"))
             return
         self.error = ""
+        if self.state == "error":           # autre micro choisi après une panne : il restait « indisponible »
+            self.state = "listening"
+            self.emit("state")
 
     def stop_engine(self):
+        self._load_gen += 1
         if getattr(self, "_retry_id", 0):
             GLib.source_remove(self._retry_id)
             self._retry_id = 0
@@ -500,7 +513,8 @@ class MentorApp(Adw.Application):
         self._verified = []
         if commands.incomplete(text) and self.listener is not None:
             self._verified = list(heard or [])
-            self._prefix = (text, time.monotonic() + float(settings["follow_s"]))
+            from .backend.listener import GRACE_S
+            self._prefix = (text, time.monotonic() + float(settings["follow_s"]) + GRACE_S)
             self.listener.keep_awake()
             if self.bubble is not None:
                 self.bubble.listening(text + " …")
@@ -564,29 +578,27 @@ class MentorApp(Adw.Application):
         """Lance Euryclée (ou Éole : `client`) et garde la commande jusqu'à son arrivée sur le bus."""
         client = client or self.euryclee
         eole = client is not None and client is self.eole
-        if client is None or not client.launch():
+        waiting = any(p[2] == eole for p in self._pending)
+        if client is None or not (waiting or client.launch()):
             self._result(text, False, tr("Éole n'est pas lancée") if eole else tr("Euryclée n'est pas lancée"))
             return
-        self._pending = (cmd, text, time.monotonic() + WAIT_EURYCLEE_S, eole)
+        self._pending.append((text, time.monotonic() + WAIT_EURYCLEE_S, eole))
         GLib.timeout_add_seconds(WAIT_EURYCLEE_S + 1, self._pending_timeout)
 
     def _pending_timeout(self):
-        if self._pending is not None and time.monotonic() >= self._pending[2]:
-            _cmd, text, _end, eole = self._pending
-            self._pending = None
+        late = [p for p in self._pending if time.monotonic() >= p[1]]
+        self._pending = [p for p in self._pending if p not in late]
+        for text, _end, eole in late:
             self._result(text, False, tr("Éole ne répond pas") if eole else tr("Euryclée ne répond pas"))
         return False
 
     def _flush_pending(self):
-        if self._pending is None:
-            return
-        _cmd, text, _end, eole = self._pending
-        if eole and "eole" not in self._described:
-            return                                       # Euryclée décrite d'abord : on attend encore Éole
-        if not eole and "euryclee" not in self._described:
-            return
-        self._pending = None
-        self.run_command(text)                           # comprise de nouveau, avec les appareils connus
+        """Toutes les commandes qui attendaient ce service (une deuxième effaçait la première, sans rien dire)."""
+        ready = [p for p in self._pending if ("eole" if p[2] else "euryclee") in self._described
+                 and (self.eole if p[2] else self.euryclee).present]
+        self._pending = [p for p in self._pending if p not in ready]
+        for text, _end, _eole in ready:
+            self.run_command(text)                       # comprise de nouveau, avec les appareils connus
 
     def _answered(self, heard: str, cmd, data, err):
         from . import answers
