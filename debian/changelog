@@ -1,3 +1,15 @@
+mentor (0.9.3~noble1) noble; urgency=medium
+
+  * « Aspirateur, pause » et « rentre à la base » ne lancent plus le
+    ménage.
+  * Mentor ne se fige plus quand le serveur de son redémarre.
+  * « Toutes les prises » n'éteint plus les lumières, « les lumières de
+    la cuisine » ne vaut plus pour toute la maison, « sauf » est refusé.
+  * Commande commencée juste à temps : écoutée jusqu'au bout.
+  * Une réponse vocale bloquée ne coupe plus l'écoute.
+
+ -- Tof <nourpon@gmail.com>  Tue, 22 Dec 2026 06:13:19 +0000
+
 mentor (0.9.2~noble1) noble; urgency=medium
 
   * L'aspirateur se commande par Éole, sa nouvelle application : pièces

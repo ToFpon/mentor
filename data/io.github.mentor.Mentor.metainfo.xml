@@ -69,6 +69,17 @@
   </requires>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.9.3" date="2026-12-22">
+      <description>
+        <ul>
+          <li>“Aspirateur, pause” and “rentre à la base” no longer start a cleaning</li>
+          <li>Mentor no longer freezes when the sound server restarts</li>
+          <li>“Toutes les prises” no longer turns off the lights, “les lumières de la cuisine” is no longer the whole house, “sauf” is refused</li>
+          <li>A command started just in time is heard to its end</li>
+          <li>A stuck voice answer no longer stops the listening</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.9.2" date="2026-12-09">
       <description>
         <ul>
