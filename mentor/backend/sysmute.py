@@ -15,6 +15,7 @@ from typing import Callable, Optional
 
 from gi.repository import Gio, GLib
 
+RETRY_S = 10
 log = logging.getLogger("mentor.sysmute")
 
 
@@ -37,6 +38,7 @@ class MuteWatcher:
         self.pactl = pactl or shutil.which("pactl")
         self._proc = None
         self._cancel = None
+        self._retry_id = 0
         self._reading = False
         self._again = False
         self.muted: Optional[bool] = None
@@ -61,6 +63,9 @@ class MuteWatcher:
         self.refresh()
 
     def stop(self):
+        if self._retry_id:
+            GLib.source_remove(self._retry_id)
+            self._retry_id = 0
         if self._proc is None:
             return
         self._cancel.cancel()
@@ -75,12 +80,24 @@ class MuteWatcher:
             raw, _ = stream.read_line_finish(res)
         except GLib.Error:
             return
-        if raw is None or proc is not self._proc:
-            return                               # pactl arrêté
+        if proc is not self._proc:
+            return
+        if not raw:
+            # pactl s'arrête avec le serveur de son (PipeWire relancé, ou pas encore là à l'ouverture de session).
+            # PIÈGE PyGObject : la fin du flux est « b"" », pas None — relue sans fin, elle FIGEAIT Mentor à 100 % du
+            # processeur. Relancé un peu plus tard
+            self._proc = None
+            self._retry_id = GLib.timeout_add_seconds(RETRY_S, self._retry)
+            return
         line = bytes(raw).decode("utf-8", "replace")
         if "'change' on source " in line or "'change' on server" in line:
             self.refresh()
         self._next_line()
+
+    def _retry(self):
+        self._retry_id = 0
+        self.start()
+        return False
 
     def refresh(self):
         """Relit l'état du micro (aussi après un changement de micro dans les Préférences)."""

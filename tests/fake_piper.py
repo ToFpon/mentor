@@ -15,6 +15,8 @@ for line in sys.stdin:
     if log:
         with open(log, "a", encoding="utf-8") as f:
             f.write(text + "\n")
+    if "bloque" in text:                  # Piper figé
+        time.sleep(60)
     path = os.path.join(out, f"{time.monotonic_ns()}.wav")
     with wave.open(path, "wb") as w:
         w.setnchannels(1)

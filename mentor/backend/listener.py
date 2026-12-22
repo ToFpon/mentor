@@ -65,6 +65,7 @@ ALTERNATIVES = int(os.environ.get("MENTOR_ALTERNATIVES", "5"))     # hypothèses
 DETERMINERS = {"un", "une", "le", "la", "l'", "ce", "cet", "notre", "votre", "leur", "du", "au",
                "des", "les", "ces", "mes", "tes", "ses", "nos", "vos", "leurs", "aux", "quel", "quelle", "sale",
                "vieux", "gros", "petit", "grand", "beau", "vrai", "sacré", "ce", "aucun"}
+GRACE_S = 8                              # phrase commencée avant la fin de l'attente : on la laisse finir
 KEEP_S = 15                              # son gardé de la phrase en cours
 
 
@@ -167,7 +168,7 @@ class Listener:
 
     @property
     def awake(self) -> bool:
-        return time.monotonic() < self._awake_until
+        return self._awake_until > 0                     # remis à 0 par `_sleep` et par la commande
 
     def flush(self, timeout: float = 10.0):
         """Tests : attendre que tout le son reçu soit traité."""
@@ -223,7 +224,7 @@ class Listener:
                     self._busy = True
                 except queue.Empty:
                     pcm = None
-                if self._awake_until and time.monotonic() > self._awake_until:
+                if self._awake_until and time.monotonic() > self._awake_until and not self._saying():
                     self._sleep()
                 if pcm is None or self._cmd is None:
                     if self._sh is not None and self._sh_wake is not None and self._cmd is not None and pcm is None:
@@ -571,6 +572,15 @@ class Listener:
         """Commande incomplète (« allume le », pause, « … chevet ») : l'application attend la suite."""
         self._awake_from = self._t
         self._awake_until = time.monotonic() + self.follow_s
+
+    def _saying(self) -> bool:
+        """Une phrase commencée à temps n'est pas coupée : « Mentor » … hésitation … « allume la cui|sine » finissait
+        après les 6 s et partait à la poubelle (« pas de commande ensuite »). GRACE_S de plus au pire (une télé)."""
+        if self.paused or self.muted or time.monotonic() > self._awake_until + GRACE_S:
+            return False
+        if self._sh is not None:
+            return bool(self._sh.result()[1])
+        return self._cmd is not None and any(w not in ("[unk]", commands.WAKE) for w in self._cmd.partial().split())
 
     def _sleep(self):
         self._awake_until = 0.0

@@ -290,6 +290,24 @@ Test : `LocaleTest`, et ui_smoke lancé avec `LANG=fr_FR.UTF-8 LC_ALL=fr_FR.UTF-
 `locale-gen fr_FR.UTF-8` dans le bac à sable). Les contournements essayés avant (gain automatique, écouteurs neufs à
 chaque phrase) partaient de fausses pistes : le gain reste coupé (nuisible), les écouteurs neufs ont été retirés.
 
+## Chasse de décembre 2026 (tests `HuntTest`, `ecoute_redemarree` d'ui_smoke… : ils échouent sur la 0.9.2)
+
+- FIGÉ à 100 % du processeur dès que le serveur de son redémarrait : `read_line_finish` de PyGObject rend « b"" » à la
+  fin du flux, pas None (`sysmute._on_line`, copie de Sirène, corrigée aussi). pactl est relancé après 10 s.
+- `parse_first` coupait au deuxième verbe : « aspirateur pause » et « aspirateur, rentre à la base » DITS lançaient le
+  ménage ; « éteins l'aspirateur » aussi (tapé). Jamais le contraire de ce qui est demandé : `NOT` (« sauf », « pas ») refusé.
+- « à vingt » désignait le « Xiaomi X20+ » : un nombre seul ne désigne personne (`_match`). « … pour cent » sans nombre
+  valait 100 %. « toutes les prises » éteignait les lumières ; « les lumières de la cuisine », toute la maison
+  (`_narrows`). Commandes tapées : `commands.typed` (ponctuation, « 45% », apostrophe courbe).
+- Commande commencée avant la fin de l'attente : on la laisse finir (`Listener._saying`, `GRACE_S`).
+- Voix : Piper figé ou lecture sans fin → l'écoute restait coupée pour toujours (`RENDER_S`, `PLAY_EXTRA_S`).
+- Deux commandes pendant le lancement d'Euryclée : `_pending` est une liste (la première était oubliée).
+- Moteur redémarré deux fois de suite : `_load_gen` (un écouteur de trop restait en mémoire) ; autre micro choisi après
+  une panne : l'état redevient « à l'écoute ».
+- LAISSÉ : « allume la cuisine et le salon » ne fait qu'un des deux (jamais prévu ; le compte rendu dit lequel).
+- Vraie reconnaissance dans le bac à sable : `installer.install`, `voice.install`, `sherpa.install` marchent (réseau
+  ouvert), puis `apt install espeak-ng` pour la fausse télé.
+
 ## Tests
 
 ```sh
